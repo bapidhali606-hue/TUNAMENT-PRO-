@@ -1,0 +1,158 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="card anim-in">
+  <h3 id="formHeading" style="margin-bottom:4px;">Create / Edit Tournament</h3>
+  <p class="section-sub" style="margin-bottom:10px;">Set Per-Kill reward here. Saving a new Room ID &amp; Password notifies &amp; vibrates joined players' phones immediately.</p>
+  <form id="tForm" class="grid grid-3">
+    <input type="hidden" name="id" id="t_id" value="">
+    <div><label>Title</label><input class="input" name="title" id="t_title" required placeholder="ZX OM FF ₹10 Solo"></div>
+    <div><label>Game</label><select name="game" id="t_game"><option>Free Fire</option><option>Call of Duty</option></select></div>
+    <div><label>Mode</label><select name="mode" id="t_mode"><option>Solo</option><option>Duo</option><option>Squad</option></select></div>
+    <div><label>Map</label><input class="input" name="map_name" id="t_map" value="Bermuda"></div>
+    <div><label>Date &amp; Time (YYYY-MM-DD HH:MM)</label><input class="input" name="start_datetime" id="t_time" value="2026-12-30 20:00" required></div>
+    <div><label>Slots</label><input class="input" type="number" min="2" name="total_slots" id="t_slots" value="48" required></div>
+    <div><label>Entry Fee (₹)</label><input class="input" type="number" min="0" name="entry_fee" id="t_fee" value="10" required></div>
+    <div><label>Per Kill Reward (₹)</label><input class="input" type="number" min="0" name="per_kill_reward" id="t_per_kill" value="5" required></div>
+    <div><label>Prize Pool (₹)</label><input class="input" type="number" min="0" name="prize_pool" id="t_prize" value="350" required></div>
+    <div><label>Status</label><select name="status" id="t_status"><option>Active</option><option>Live</option><option>Completed</option><option>Cancelled</option></select></div>
+    <div><label>Room ID (sends alert + vibrate)</label><input class="input" name="room_id" id="t_rid" placeholder="Enter room ID to notify players"></div>
+    <div><label>Room Password</label><input class="input" name="room_password" id="t_rpass" placeholder="Enter room password"></div>
+    <div style="grid-column:1 / -1;">
+      <label>Tournament Banner Photo (Gallery Upload or Image URL)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input class="input" name="banner_url" id="t_banner" placeholder="/static/uploads/banners/... or https://..." style="flex:1;min-width:200px;margin:0;">
+        <label class="btn btn-outline btn-sm" style="margin:0;cursor:pointer;white-space:nowrap;">
+          📷 Upload Photo
+          <input type="file" id="t_banner_file" accept="image/*" style="display:none;">
+        </label>
+      </div>
+      <img id="t_banner_preview" src="" alt="Banner Preview" style="display:none;width:100%;max-height:150px;object-fit:cover;border-radius:12px;margin-top:8px;border:1px solid rgba(56,189,248,0.3);">
+    </div>
+    <div style="grid-column:1 / -1;"><label>Rules (optional)</label><input class="input" name="rules" id="t_rules" placeholder="No hacks, no teaming, no emulators. Upload screenshot to claim prize."></div>
+    <div style="display:flex;gap:6px;align-items:end;grid-column:1 / -1;flex-wrap:wrap;">
+      <button class="btn btn-primary" style="min-width:170px;">Save &amp; Push Changes</button>
+      <button type="button" class="btn btn-outline" onclick="resetForm()">Reset</button>
+    </div>
+  </form>
+</div>
+
+<div class="card table-wrap anim-in delay-1">
+  <h3 style="margin-bottom:8px;">All Tournaments</h3>
+  <table>
+    <thead><tr><th>ID</th><th>Title</th><th>Time</th><th>Fee / Kill / Prize</th><th>Slots</th><th>Status</th><th>Room ID</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for t in tournaments %}
+      {% set payload = {"id":t.id,"title":t.title,"game":t.game,"mode":t.mode,"map_name":t.map_name,"start_datetime":t.start_datetime,"total_slots":t.total_slots,"entry_fee":t.entry_fee,"per_kill_reward":t.per_kill_reward,"prize_pool":t.prize_pool,"status":t.status,"room_id":t.room_id or "","room_password":t.room_password or "","rules":t.rules or "","banner_url":t.banner_url or ""} %}
+      <tr>
+        <td class="num muted">#{{ t.id }}</td>
+        <td><strong>{{ t.title }}</strong><br><small class="subtle">{{ t.game }} · {{ t.mode }}</small></td>
+        <td>{{ t.start_datetime }}<br><span class="countdown-badge" data-countdown="{{ t.start_datetime }}">--</span></td>
+        <td class="num">₹{{ t.entry_fee }} / <span class="text-warning">₹{{ t.per_kill_reward }}</span> / <span class="text-success">₹{{ t.prize_pool }}</span></td>
+        <td class="num">{{ t.joined_count }}/{{ t.total_slots }}</td>
+        <td><span class="badge {{ 'badge-live' if t.status=='Live' else ('badge-ok' if t.status=='Active' else 'badge-warn') }}">{{ t.status }}</span></td>
+        <td><code>{{ t.room_id or '-' }}</code>{% if t.room_password %}<br><small class="subtle">{{ t.room_password }}</small>{% endif %}</td>
+        <td style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm edit-tour-btn" data-tour='{{ payload|tojson }}'>Edit / Room</button>
+          <button type="button" class="btn btn-danger btn-sm del-tour-btn" data-id="{{ t.id }}">Delete</button>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="muted">No tournaments yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll(".edit-tour-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const t = JSON.parse(btn.dataset.tour);
+    document.getElementById("formHeading").textContent = "Edit Tournament #" + t.id;
+    document.getElementById("t_id").value = t.id;
+    document.getElementById("t_title").value = t.title;
+    document.getElementById("t_game").value = t.game;
+    document.getElementById("t_mode").value = t.mode;
+    document.getElementById("t_map").value = t.map_name;
+    document.getElementById("t_time").value = t.start_datetime;
+    document.getElementById("t_slots").value = t.total_slots;
+    document.getElementById("t_fee").value = t.entry_fee;
+    document.getElementById("t_per_kill").value = t.per_kill_reward ?? 0;
+    document.getElementById("t_prize").value = t.prize_pool;
+    document.getElementById("t_status").value = t.status;
+    document.getElementById("t_rid").value = t.room_id;
+    document.getElementById("t_rpass").value = t.room_password;
+    document.getElementById("t_rules").value = t.rules;
+    document.getElementById("t_banner").value = t.banner_url || "";
+    updateBannerPreview(t.banner_url || "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+});
+
+document.querySelectorAll(".del-tour-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    if (!confirm("Delete this tournament?")) return;
+    try { const res = await apiPost("/api/admin/tournament/delete", { id: btn.dataset.id }); showToast(res.message); setTimeout(() => location.reload(), 600); }
+    catch (err) { showToast(err.message, true); }
+  });
+});
+
+function resetForm() {
+  document.getElementById("formHeading").textContent = "Create / Edit Tournament";
+  document.getElementById("t_id").value = "";
+  document.getElementById("tForm").reset();
+  updateBannerPreview("");
+}
+
+document.getElementById("tForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const res = await apiPost("/api/admin/tournament/save", Object.fromEntries(new FormData(e.target).entries()));
+    showToast(res.message);
+    setTimeout(() => location.reload(), 800);
+  } catch (err) { showToast(err.message, true); }
+});
+
+function updateBannerPreview(url) {
+  const img = document.getElementById("t_banner_preview");
+  if (!img) return;
+  if (url && url.trim()) {
+    img.src = url.trim();
+    img.style.display = "block";
+  } else {
+    img.src = "";
+    img.style.display = "none";
+  }
+}
+const bUrlEl = document.getElementById("t_banner");
+if (bUrlEl) bUrlEl.addEventListener("input", () => updateBannerPreview(bUrlEl.value));
+
+const bFileEl = document.getElementById("t_banner_file");
+if (bFileEl) {
+  bFileEl.addEventListener("change", async () => {
+    const file = bFileEl.files && bFileEl.files[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append("banner", file);
+    try {
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+      const r = await fetch("/api/admin/tournament/upload-banner", {
+        method: "POST",
+        headers: csrf ? { "X-CSRF-Token": csrf } : {},
+        body: fd,
+      });
+      const res = await r.json();
+      if (!r.ok || !res.ok) throw new Error(res.error || "Upload failed");
+      document.getElementById("t_banner").value = res.banner_url;
+      updateBannerPreview(res.banner_url);
+      showToast("Banner photo uploaded!");
+    } catch (err) {
+      showToast(err.message, true);
+    } finally {
+      bFileEl.value = "";
+    }
+  });
+}
+
+</script>
+{% endblock %}

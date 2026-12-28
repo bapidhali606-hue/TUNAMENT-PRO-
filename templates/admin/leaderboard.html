@@ -1,0 +1,107 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="card cyber-card anim-in">
+  <h3 id="lbHeading" style="margin-bottom:4px;">🏆 Add / Edit Leaderboard</h3>
+  <p class="section-sub" style="margin-bottom:10px;">Add new players, edit stats, or delete entries from the public Leaderboard.</p>
+  <form id="lbForm" class="grid grid-3">
+    <input type="hidden" name="id" id="lb_id" value="">
+    <div>
+      <label>Player Name</label>
+      <input class="input" name="player_name" id="lb_name" required placeholder="e.g. ZX OM FF">
+    </div>
+    <div>
+      <label>Game UID</label>
+      <input class="input" name="game_uid" id="lb_uid" placeholder="e.g. 5677643">
+    </div>
+    <div>
+      <label>Matches</label>
+      <input class="input" type="number" min="0" name="matches_played" id="lb_matches" value="1">
+    </div>
+    <div>
+      <label>Wins</label>
+      <input class="input" type="number" min="0" name="wins" id="lb_wins" value="0">
+    </div>
+    <div>
+      <label>Total Kills</label>
+      <input class="input" type="number" min="0" name="kills" id="lb_kills" value="0">
+    </div>
+    <div>
+      <label>Prize Won (₹)</label>
+      <input class="input" type="number" min="0" step="0.01" name="prize_won" id="lb_prize" value="0">
+    </div>
+    <div style="grid-column:1 / -1;display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary" style="min-width:150px;">Save Leaderboard</button>
+      <button type="button" class="btn btn-outline" onclick="resetLbForm()">Reset</button>
+    </div>
+  </form>
+</div>
+
+<div class="card table-wrap anim-in delay-1">
+  <h3 style="margin-bottom:8px;">Leaderboard Entries ({{ entries|length }})</h3>
+  <table>
+    <thead><tr><th>Rank</th><th>Player</th><th>Matches / Wins</th><th>Kills</th><th>Prize</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for e in entries %}
+      {% set epay = {"id": e.id, "player_name": e.player_name, "game_uid": e.game_uid or "", "matches_played": e.matches_played, "wins": e.wins, "kills": e.kills, "prize_won": e.prize_won} %}
+      <tr>
+        <td class="num"><strong>#{{ loop.index }}</strong></td>
+        <td><strong>{{ e.player_name }}</strong><br><small class="subtle">UID: {{ e.game_uid or '-' }}</small></td>
+        <td class="num">{{ e.matches_played }} / {{ e.wins }}</td>
+        <td class="num text-warning">{{ e.kills }}</td>
+        <td class="num text-success" style="font-weight:700;">₹{{ e.prize_won }}</td>
+        <td style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm edit-lb-btn" data-entry='{{ epay|tojson }}'>Edit</button>
+          <button type="button" class="btn btn-danger btn-sm del-lb-btn" data-id="{{ e.id }}">Delete</button>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No leaderboard entries yet. Add one above!</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll(".edit-lb-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const e = JSON.parse(btn.dataset.entry);
+    document.getElementById("lbHeading").textContent = "✏️ Edit Leaderboard #" + e.id;
+    document.getElementById("lb_id").value = e.id;
+    document.getElementById("lb_name").value = e.player_name;
+    document.getElementById("lb_uid").value = e.game_uid || "";
+    document.getElementById("lb_matches").value = e.matches_played;
+    document.getElementById("lb_wins").value = e.wins;
+    document.getElementById("lb_kills").value = e.kills;
+    document.getElementById("lb_prize").value = e.prize_won;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+});
+
+document.querySelectorAll(".del-lb-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    if (!confirm("Delete this player from Leaderboard?")) return;
+    try {
+      const res = await apiPost("/api/admin/leaderboard/delete", { id: btn.dataset.id });
+      showToast(res.message);
+      setTimeout(() => location.reload(), 600);
+    } catch (err) { showToast(err.message, true); }
+  });
+});
+
+function resetLbForm() {
+  document.getElementById("lbHeading").textContent = "🏆 Add / Edit Leaderboard";
+  document.getElementById("lb_id").value = "";
+  document.getElementById("lbForm").reset();
+}
+
+document.getElementById("lbForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const res = await apiPost("/api/admin/leaderboard/save", Object.fromEntries(new FormData(e.target).entries()));
+    showToast(res.message);
+    setTimeout(() => location.reload(), 650);
+  } catch (err) { showToast(err.message, true); }
+});
+</script>
+{% endblock %}

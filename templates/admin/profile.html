@@ -1,0 +1,36 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="grid grid-2 anim-in">
+  <div class="card">
+    <h3 style="margin-bottom:4px;">Admin Profile</h3>
+    <p class="section-sub" style="margin-bottom:12px;">{{ adm.name }} · {{ adm.email }} ({{ adm.role }})</p>
+    <form id="apForm">
+      <label>Current Password</label><input class="input" type="password" name="current_password" required>
+      <label>New Password (min 8 chars)</label><input class="input" type="password" name="new_password" required minlength="8">
+      <button class="btn btn-primary btn-block">Update Password</button>
+    </form>
+  </div>
+  <div class="card table-wrap">
+    <h3 style="margin-bottom:8px;">Recent Audit Logs</h3>
+    <table>
+      <thead><tr><th>Action</th><th>Details</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for l in logs %}
+        <tr><td><code>{{ l.action }}</code></td><td class="muted">{{ l.details }}</td><td class="subtle">{{ l.created_at.strftime('%m-%d %H:%M') }}</td></tr>
+        {% else %}
+        <tr><td colspan="3" class="muted">No logs yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("apForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try { const res = await apiPost("/api/admin/profile/password", Object.fromEntries(new FormData(e.target).entries())); showToast(res.message); e.target.reset(); }
+  catch (err) { showToast(err.message, true); }
+});
+</script>
+{% endblock %}

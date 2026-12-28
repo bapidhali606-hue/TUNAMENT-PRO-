@@ -1,0 +1,48 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="card anim-in">
+  <h3 style="margin-bottom:10px;">Add Task</h3>
+  <form id="tkForm" class="grid grid-2">
+    <div><label>Title</label><input class="input" name="title" required placeholder="Join Telegram Channel"></div>
+    <div><label>Link URL (opens on Claim)</label><input class="input" type="url" name="action_url" required placeholder="https://t.me/Zx_OM_FF_07"></div>
+    <div><label>Description</label><input class="input" name="description" placeholder="Tap claim to open link and earn ₹"></div>
+    <div><label>Reward (₹)</label><input class="input" type="number" min="0" name="reward_amount" value="2" required></div>
+    <div style="grid-column:1 / -1;"><button class="btn btn-primary">Add Task</button></div>
+  </form>
+</div>
+
+<div class="card table-wrap anim-in delay-1">
+  <h3 style="margin-bottom:8px;">Manage Tasks</h3>
+  <table>
+    <thead><tr><th>Title</th><th>Link</th><th>Reward</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for t in tasks %}
+      <tr>
+        <td><strong>{{ t.title }}</strong><br><small class="subtle">{{ t.description }}</small></td>
+        <td>{% if t.action_url %}<a href="{{ t.action_url }}" target="_blank" rel="noopener">{{ t.action_url[:32] }}</a>{% else %}-{% endif %}</td>
+        <td class="num"><span class="badge badge-ok">+₹{{ t.reward_amount }}</span></td>
+        <td><button type="button" class="btn btn-danger btn-sm del-task-btn" data-id="{{ t.id }}">Delete</button></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">No tasks created yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("tkForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try { const res = await apiPost("/api/admin/task/create", Object.fromEntries(new FormData(e.target).entries())); showToast(res.message); setTimeout(() => location.reload(), 650); }
+  catch (err) { showToast(err.message, true); }
+});
+document.querySelectorAll(".del-task-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    if (!confirm("Delete this task?")) return;
+    try { const res = await apiPost("/api/admin/task/delete", { id: btn.dataset.id }); showToast(res.message); setTimeout(() => location.reload(), 600); }
+    catch (err) { showToast(err.message, true); }
+  });
+});
+</script>
+{% endblock %}

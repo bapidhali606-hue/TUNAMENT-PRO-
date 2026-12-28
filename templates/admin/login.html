@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — ZX OM FF</title>
+  <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+  <link rel="stylesheet" href="/static/css/style.css?v=9">
+</head>
+<body>
+  <div class="container">
+    <div class="card anim-in" style="max-width:380px;margin:56px auto;padding:20px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+        <img src="/static/images/logo.svg" alt="ZX OM FF" style="width:32px;height:32px;border-radius:8px;">
+        <div>
+          <h2 style="line-height:1.1;">Admin Sign In</h2>
+          <span class="subtle" style="font-size:0.74rem;">{{ site.platform_name }}</span>
+        </div>
+      </div>
+      {% if error %}<p class="text-danger" style="font-size:0.8rem;margin-bottom:10px;">{{ error }}</p>{% endif %}
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Admin Email</label>
+        <input class="input" type="email" name="email" required placeholder="admin@zxomff.com" autocomplete="username">
+        <label>Password</label>
+        <input class="input" type="password" name="password" required placeholder="Enter password" autocomplete="current-password">
+        <button class="btn btn-primary btn-block">Sign In</button>
+      </form>
+      <p style="text-align:center;margin-top:12px;font-size:0.78rem;"><a href="/">Back to Website</a></p>
+    </div>
+  </div>
+</body>
+</html>

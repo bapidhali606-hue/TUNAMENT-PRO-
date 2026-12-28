@@ -1,0 +1,91 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="meta-row" style="margin-bottom:10px;flex-wrap:wrap;">
+  <div>
+    <h2 style="margin:0;">Prize Claims &amp; Screenshots</h2>
+    <p class="section-sub">Tap any screenshot to zoom. Approve credits ₹ directly to the player's wallet and updates Leaderboard.</p>
+  </div>
+  <div style="display:flex;gap:5px;flex-wrap:wrap;">
+    <a href="/admin/claims" class="btn {{ 'btn-primary' if not status else 'btn-outline' }} btn-sm">All</a>
+    <a href="/admin/claims?status=pending" class="btn {{ 'btn-primary' if status=='pending' else 'btn-outline' }} btn-sm">Pending</a>
+    <a href="/admin/claims?status=approved" class="btn {{ 'btn-primary' if status=='approved' else 'btn-outline' }} btn-sm">Approved</a>
+    <a href="/admin/claims?status=rejected" class="btn {{ 'btn-primary' if status=='rejected' else 'btn-outline' }} btn-sm">Rejected</a>
+  </div>
+</div>
+
+{% for c in claims %}
+<div class="card anim-in">
+  <div class="claim-card-grid">
+    <img src="/uploads/claims/{{ c.screenshot_filename }}" alt="Screenshot" class="claim-thumb claim-zoom-btn" data-src="/uploads/claims/{{ c.screenshot_filename }}">
+    <div>
+      <div class="meta-row" style="margin-bottom:4px;flex-wrap:wrap;">
+        <strong style="font-size:0.88rem;">{{ c.tournament.title if c.tournament else 'Match #' ~ c.tournament_id }}</strong>
+        <span class="badge {{ 'badge-ok' if c.status == 'approved' else ('badge-live' if c.status == 'rejected' else 'badge-warn') }}">{{ c.status|upper }}</span>
+      </div>
+      <div class="muted" style="font-size:0.78rem;">
+        <strong>{{ c.user.full_name }}</strong> · IGN: <strong>{{ c.game_name }}</strong> · UID: <code>{{ c.game_uid }}</code>
+      </div>
+      <div class="prize-row" style="justify-content:flex-start;gap:12px;margin-top:5px;">
+        <span>Rank <strong>#{{ c.rank_pos }}</strong></span>
+        <span>Kills <strong>{{ c.kills }}</strong></span>
+        <span class="kill-chip">Rate ₹{{ c.tournament.per_kill_reward if c.tournament else 0 }}/kill</span>
+        <span class="text-success">Suggested ₹{{ c.suggested_amount }}</span>
+      </div>
+      {% if c.upi_id %}<div class="subtle" style="font-size:0.74rem;margin-top:3px;">UPI note: <code>{{ c.upi_id }}</code></div>{% endif %}
+      {% if c.note %}<div class="subtle" style="font-size:0.74rem;margin-top:2px;">Player note: {{ c.note }}</div>{% endif %}
+
+      {% if c.status == 'pending' %}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center;">
+          <input class="input num" type="number" min="0" id="amt-{{ c.id }}" value="{{ c.suggested_amount }}" style="margin:0;width:110px;" placeholder="₹ Prize">
+          <input class="input" id="note-{{ c.id }}" placeholder="Admin note (optional)" style="margin:0;flex:1;min-width:150px;">
+          <button type="button" class="btn btn-success btn-sm claim-act-btn" data-id="{{ c.id }}" data-action="approved">Approve &amp; Credit ₹</button>
+          <button type="button" class="btn btn-danger btn-sm claim-act-btn" data-id="{{ c.id }}" data-action="rejected">Reject</button>
+        </div>
+      {% else %}
+        <div class="subtle" style="font-size:0.76rem;margin-top:6px;">
+          {% if c.status == 'approved' %}Credited: <strong class="text-success">₹{{ c.approved_amount }}</strong>{% endif %}
+          {% if c.admin_note %} · Note: {{ c.admin_note }}{% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card"><p class="muted">No prize claims found.</p></div>
+{% endfor %}
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll(".claim-zoom-btn").forEach(img => {
+  img.addEventListener("click", () => {
+    openZxModal(`
+      <div class="meta-row">
+        <span class="badge">MATCH SCREENSHOT</span>
+        <button type="button" class="icon-btn" onclick="closeZxModal(true)">✕</button>
+      </div>
+      <img src="${escapeHtml(img.dataset.src)}" class="lightbox-img" alt="Player screenshot">
+    `);
+  });
+});
+
+document.querySelectorAll(".claim-act-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    const id = btn.dataset.id;
+    const action = btn.dataset.action;
+    const approved_amount = document.getElementById("amt-" + id).value;
+    const admin_note = document.getElementById("note-" + id).value;
+    if (action === "approved" && !confirm(`Approve claim #${id} and credit ₹${approved_amount}?`)) return;
+    if (action === "rejected" && !confirm(`Reject claim #${id}?`)) return;
+    btn.disabled = true;
+    try {
+      const res = await apiPost("/api/admin/claim/action", { id, action, approved_amount, admin_note });
+      showToast(res.message);
+      setTimeout(() => location.reload(), 700);
+    } catch (err) {
+      btn.disabled = false;
+      showToast(err.message, true);
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="card cyber-card anim-in">
+  <h3 id="rewHeading" style="margin-bottom:4px;">🎁 Create / Edit Free Reward Offers</h3>
+  <p class="section-sub" style="margin-bottom:10px;">Set what each Free Reward Offer gives (🪙 Coins or ₹) and how much.</p>
+  <form id="rewForm" class="grid grid-2">
+    <input type="hidden" name="id" id="r_id" value="">
+    <div>
+      <label>Offer Title</label>
+      <input class="input" name="title" id="r_title" required placeholder="e.g. Starter Cyber Drop">
+    </div>
+    <div>
+      <label>Reward Amount</label>
+      <input class="input" type="number" min="1" name="amount" id="r_amount" required placeholder="e.g. 50">
+    </div>
+    <div>
+      <label>Payout Type (Coin / ₹)</label>
+      <select name="reward_type" id="r_type">
+        <option value="coin">🪙 Coins</option>
+        <option value="inr">₹ Wallet Balance</option>
+      </select>
+    </div>
+    <div>
+      <label>Status</label>
+      <select name="is_active" id="r_active">
+        <option value="1">Active (Visible)</option>
+        <option value="0">Hidden (Off)</option>
+      </select>
+    </div>
+    <div style="grid-column:1 / -1;">
+      <label>Description</label>
+      <input class="input" name="description" id="r_desc" placeholder="One-time free reward claim credited straight to your Coin Wallet.">
+    </div>
+    <div style="grid-column:1 / -1;display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary" style="min-width:150px;">Save Offer</button>
+      <button type="button" class="btn btn-outline" onclick="resetRewForm()">Reset</button>
+    </div>
+  </form>
+</div>
+
+<div class="card table-wrap anim-in delay-1">
+  <h3 style="margin-bottom:8px;">All Free Reward Offers ({{ offers|length if offers else 0 }})</h3>
+  <table>
+    <thead><tr><th>ID</th><th>Offer</th><th>Reward</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for o in offers %}
+      {% set opay = {"id": o.id, "title": o.title, "amount": o.amount, "reward_type": o.reward_type or "coin", "is_active": "1" if o.is_active else "0", "description": o.description or ""} %}
+      <tr>
+        <td class="num muted">#{{ o.id }}</td>
+        <td><strong>{{ o.title }}</strong><br><small class="subtle">{{ o.description or '' }}</small></td>
+        <td class="num" style="font-weight:700;">
+          {% if (o.reward_type or 'coin') == 'inr' %}
+            <span class="text-success">+₹{{ o.amount }}</span>
+          {% else %}
+            <span style="color:#facc15;">🪙 +{{ o.amount }} Coins</span>
+          {% endif %}
+        </td>
+        <td><span class="badge {{ 'badge-ok' if o.is_active else 'badge-warn' }}">{{ 'Active' if o.is_active else 'Off' }}</span></td>
+        <td style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm edit-rew-btn" data-offer='{{ opay|tojson }}'>Edit</button>
+          <button type="button" class="btn btn-danger btn-sm del-rew-btn" data-id="{{ o.id }}">Delete</button>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No reward offers yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card table-wrap anim-in delay-2">
+  <h3 style="margin-bottom:8px;">Recent Reward Claims</h3>
+  <table>
+    <thead><tr><th>User</th><th>Claim Key</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+    <tbody>
+      {% for c in claims %}
+      <tr>
+        <td>{{ c.user.full_name if c.user else ('User #' ~ c.user_id) }}</td>
+        <td><code>{{ c.claim_key }}</code></td>
+        <td class="num" style="color:#facc15;font-weight:700;">🪙 +{{ c.amount }} Coins</td>
+        <td><span class="badge badge-ok">{{ c.status }}</span></td>
+        <td class="subtle">{{ c.created_at.strftime('%Y-%m-%d %H:%M') if c.created_at else '-' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No reward claims yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll(".edit-rew-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const o = JSON.parse(btn.dataset.offer);
+    document.getElementById("rewHeading").textContent = "✏️ Edit Offer #" + o.id;
+    document.getElementById("r_id").value = o.id;
+    document.getElementById("r_title").value = o.title;
+    document.getElementById("r_amount").value = o.amount;
+    document.getElementById("r_type").value = o.reward_type || "coin";
+    document.getElementById("r_active").value = o.is_active;
+    document.getElementById("r_desc").value = o.description || "";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+});
+
+document.querySelectorAll(".del-rew-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    if (!confirm("Delete this reward offer?")) return;
+    try {
+      const res = await apiPost("/api/admin/rewards/delete", { id: btn.dataset.id });
+      showToast(res.message);
+      setTimeout(() => location.reload(), 600);
+    } catch (err) { showToast(err.message, true); }
+  });
+});
+
+function resetRewForm() {
+  document.getElementById("rewHeading").textContent = "🎁 Create / Edit Free Reward Offers";
+  document.getElementById("r_id").value = "";
+  document.getElementById("rewForm").reset();
+}
+
+document.getElementById("rewForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const res = await apiPost("/api/admin/rewards/save", Object.fromEntries(new FormData(e.target).entries()));
+    showToast(res.message);
+    setTimeout(() => location.reload(), 650);
+  } catch (err) { showToast(err.message, true); }
+});
+</script>
+{% endblock %}

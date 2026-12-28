@@ -1,0 +1,96 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="card cyber-card anim-in">
+  <h3 style="margin-bottom:4px;">🔍 Find Player by Account ID</h3>
+  <p class="section-sub" style="margin-bottom:10px;">Enter 8-digit numeric Account ID to view full player details.</p>
+  <form method="GET" action="/admin/find-id" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;">
+    <div style="flex:1;min-width:180px;">
+      <label style="margin-bottom:4px;">8-Digit Account ID</label>
+      <input class="input" name="id" value="{{ q }}" inputmode="numeric" maxlength="8" placeholder="e.g. 48291037" required style="margin:0;">
+    </div>
+    <button class="btn btn-primary" style="height:40px;">🔍 Find ID</button>
+    {% if q %}<a href="/admin/find-id" class="btn btn-outline" style="height:40px;display:inline-flex;align-items:center;">Clear</a>{% endif %}
+  </form>
+  {% if error %}
+    <p class="text-danger" style="margin-top:10px;font-size:0.84rem;font-weight:700;">{{ error }}</p>
+  {% endif %}
+</div>
+
+{% if found_user %}
+<div class="card cyber-card anim-in delay-1">
+  <div class="meta-row">
+    <span class="badge badge-ok">ACCOUNT ID: {{ found_user.account_code }}</span>
+    <span class="badge {{ 'badge-ok' if found_user.is_active_user else 'badge-live' }}">{{ 'ACTIVE' if found_user.is_active_user else 'SUSPENDED' }}</span>
+  </div>
+  <h2 style="margin:6px 0 2px;">{{ found_user.full_name }}</h2>
+  <p class="subtle" style="font-size:0.82rem;margin-bottom:12px;">
+    {{ found_user.email }} · 📞 <strong style="color:#38bdf8;">{{ found_phone or found_user.phone or 'Not Set' }}</strong>{% if found_user.nickname %} · 🏷️ {{ found_user.nickname }}{% endif %}<br>
+    Joined {{ found_user.created_at.strftime('%Y-%m-%d %H:%M') if found_user.created_at else '-' }}
+  </p>
+
+  <div class="grid grid-4" style="margin-bottom:10px;">
+    <div class="card stat-card" style="margin:0;">
+      <div class="stat-val accent num">₹{{ found_wallet.balance if found_wallet else 0 }}</div>
+      <div class="stat-lbl">Wallet Balance</div>
+    </div>
+    <div class="card stat-card" style="margin:0;">
+      <div class="stat-val num" style="color:#facc15;">🪙 {{ found_wallet.coins if found_wallet else 0 }}</div>
+      <div class="stat-lbl">Coin Wallet</div>
+    </div>
+    <div class="card stat-card" style="margin:0;">
+      <div class="stat-val num" style="font-size:1.02rem;color:#34d399;">{{ found_phone or found_user.phone or '-' }}</div>
+      <div class="stat-lbl">📞 Phone Number</div>
+    </div>
+    <div class="card stat-card" style="margin:0;">
+      <div class="stat-val" style="font-size:1.05rem;">{{ found_user.game_name or '-' }}</div>
+      <div class="stat-lbl">Game Name</div>
+    </div>
+    <div class="card stat-card" style="margin:0;">
+      <div class="stat-val num" style="font-size:1.05rem;">{{ found_user.game_uid or '-' }}</div>
+      <div class="stat-lbl">Game UID</div>
+    </div>
+  </div>
+</div>
+
+<div class="card table-wrap anim-in delay-1">
+  <h3 style="margin-bottom:8px;">Joined Matches ({{ joins|length }})</h3>
+  <table>
+    <thead><tr><th>Match</th><th>Game Name</th><th>Game UID</th><th>Paid</th><th>Date</th></tr></thead>
+    <tbody>
+      {% for j in joins %}
+      <tr>
+        <td><strong>{{ j.tournament.title if j.tournament else ('#' ~ j.tournament_id) }}</strong></td>
+        <td>{{ j.game_name or found_user.game_name or '-' }}</td>
+        <td class="num"><code>{{ j.game_uid or found_user.game_uid or '-' }}</code></td>
+        <td class="num text-success">₹{{ j.entry_paid }}</td>
+        <td class="subtle">{{ j.joined_at.strftime('%Y-%m-%d %H:%M') if j.joined_at else '-' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No matches joined yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card table-wrap anim-in delay-2">
+  <h3 style="margin-bottom:8px;">Recent Wallet Transactions ({{ txns|length }})</h3>
+  <table>
+    <thead><tr><th>Ref</th><th>Type</th><th>Amount</th><th>Balance</th><th>Description</th><th>Date</th></tr></thead>
+    <tbody>
+      {% for tx in txns %}
+      <tr>
+        <td><code>{{ tx.ref_id }}</code></td>
+        <td><span class="badge">{{ tx.tx_type }}</span></td>
+        <td class="num {{ 'text-success' if tx.amount >= 0 else 'text-danger' }}" style="font-weight:700;">{{ '+₹%.2f'|format(tx.amount) if tx.amount >= 0 else '-₹%.2f'|format(-tx.amount) }}</td>
+        <td class="num">₹{{ tx.balance_after }}</td>
+        <td class="muted">{{ tx.description }}</td>
+        <td class="subtle">{{ tx.created_at.strftime('%Y-%m-%d %H:%M') if tx.created_at else '-' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No transactions yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

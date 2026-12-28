@@ -1,0 +1,202 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="meta-row" style="margin-bottom:10px;flex-wrap:wrap;">
+  <div>
+    <h2 style="margin:0;">Update Now Manager</h2>
+    <p class="section-sub">Control the player Update popup, Telegram Channel, WhatsApp, and extra custom buttons.</p>
+  </div>
+  <span class="badge {{ 'badge-ok' if cfg.update_enabled == '1' else 'badge-warn' }}">
+    {{ 'LIVE · v' ~ (cfg.update_version or '1.0') if cfg.update_enabled == '1' else 'Hidden' }}
+  </span>
+</div>
+
+<div class="card anim-in">
+  <div class="meta-row" style="margin-bottom:10px;">
+    <h3>Update Notice Settings</h3>
+    <span class="subtle" style="font-size:0.74rem;">Revision #{{ cfg.update_revision or '1' }}</span>
+  </div>
+  <form id="updForm" class="grid grid-2">
+    <div>
+      <label>Update Popup Status</label>
+      <select name="update_enabled" id="u_enabled">
+        <option value="0" {{ 'selected' if cfg.update_enabled != '1' else '' }}>Disabled (Hidden)</option>
+        <option value="1" {{ 'selected' if cfg.update_enabled == '1' else '' }}>Enabled (Show Popup)</option>
+      </select>
+    </div>
+    <div>
+      <label>Popup Mode</label>
+      <select name="update_force" id="u_force">
+        <option value="0" {{ 'selected' if cfg.update_force != '1' else '' }}>Optional (User can tap Later)</option>
+        <option value="1" {{ 'selected' if cfg.update_force == '1' else '' }}>Force Update (No Close Button)</option>
+      </select>
+    </div>
+    <div>
+      <label>Version</label>
+      <input class="input" name="update_version" id="u_version" value="{{ cfg.update_version or '1.0' }}" placeholder="e.g. 2.0">
+    </div>
+    <div>
+      <label>Title</label>
+      <input class="input" name="update_title" id="u_title" value="{{ cfg.update_title or 'Update Available' }}" required placeholder="Update Available">
+    </div>
+    <div style="grid-column:1 / -1;">
+      <label>Direct "Update Now" Link (Optional — APK / Website URL)</label>
+      <input class="input" type="url" name="update_primary_url" id="u_primary_url" value="{{ cfg.update_primary_url or '' }}" placeholder="https://example.com/zx-om-ff.apk (leave blank to use buttons below)">
+    </div>
+    <div style="grid-column:1 / -1;">
+      <label>Update Message / Changelog</label>
+      <textarea name="update_message" id="u_message" rows="3" placeholder="Write what is new in this update...">{{ cfg.update_message or '' }}</textarea>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;grid-column:1 / -1;">
+      <button type="submit" class="btn btn-primary" data-push="1">Save &amp; Update Now</button>
+      <button type="button" class="btn btn-outline" id="saveDraftBtn">Save Without Re-popup</button>
+      <button type="button" class="btn btn-outline" id="previewUpdBtn">Preview Popup</button>
+    </div>
+  </form>
+</div>
+
+<div class="card anim-in delay-1">
+  <h3 id="btnFormHeading" style="margin-bottom:10px;">Add Update Button (Telegram / WhatsApp / More)</h3>
+  <form id="btnForm" class="grid grid-2">
+    <input type="hidden" name="id" id="b_id" value="">
+    <div>
+      <label>Button Label</label>
+      <input class="input" name="label" id="b_label" required maxlength="60" placeholder="e.g. Telegram Channel, WhatsApp, Download APK">
+    </div>
+    <div>
+      <label>Button Link URL</label>
+      <input class="input" type="url" name="url" id="b_url" required placeholder="https://t.me/Zx_OM_FF_07">
+    </div>
+    <div>
+      <label>Button Style</label>
+      <select name="style" id="b_style">
+        <option value="primary">Blue (Primary)</option>
+        <option value="success">Green (WhatsApp / Success)</option>
+        <option value="outline">Outline (Minimal)</option>
+      </select>
+    </div>
+    <div>
+      <label>Sort Order</label>
+      <input class="input" type="number" min="0" name="sort_order" id="b_order" value="{{ (buttons|length) + 1 }}">
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;grid-column:1 / -1;">
+      <button class="btn btn-primary">Save Button</button>
+      <button type="button" class="btn btn-outline" id="resetBtnForm">Reset</button>
+    </div>
+  </form>
+</div>
+
+<div class="card table-wrap anim-in delay-2">
+  <h3 style="margin-bottom:8px;">Popup Buttons ({{ buttons|length }})</h3>
+  <table>
+    <thead><tr><th>Order</th><th>Label</th><th>Link</th><th>Style</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for b in buttons %}
+      {% set bdata = {"id": b.id, "label": b.label, "url": b.url, "style": b.style, "sort_order": b.sort_order} %}
+      <tr>
+        <td class="num muted">{{ b.sort_order }}</td>
+        <td><strong>{{ b.label }}</strong></td>
+        <td><a href="{{ b.url }}" target="_blank" rel="noopener noreferrer">{{ b.url[:34] }}{% if b.url|length > 34 %}...{% endif %}</a></td>
+        <td><span class="badge {{ 'badge-ok' if b.style=='success' else '' }}">{{ b.style }}</span></td>
+        <td><span class="badge {{ 'badge-ok' if b.is_active else 'badge-warn' }}">{{ 'Active' if b.is_active else 'Hidden' }}</span></td>
+        <td style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm edit-ub-btn" data-btn='{{ bdata|tojson }}'>Edit</button>
+          <button type="button" class="btn btn-outline btn-sm toggle-ub-btn" data-id="{{ b.id }}">{{ 'Hide' if b.is_active else 'Show' }}</button>
+          <button type="button" class="btn btn-danger btn-sm del-ub-btn" data-id="{{ b.id }}">Delete</button>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No buttons added yet. Use the form above to add Telegram Channel, WhatsApp, or more links.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ACTIVE_BUTTON_OBJS = [
+  {% for b in buttons if b.is_active %}
+    {{ {"id": b.id, "label": b.label, "url": b.url, "style": b.style}|tojson }}{% if not loop.last %},{% endif %}
+  {% endfor %}
+];
+
+async function saveUpdateForm(pushNow) {
+  const payload = Object.fromEntries(new FormData(document.getElementById("updForm")).entries());
+  payload.push_now = pushNow ? "1" : "0";
+  try {
+    const res = await apiPost("/api/admin/update/save", payload);
+    showToast(res.message);
+    setTimeout(() => location.reload(), 650);
+  } catch (err) { showToast(err.message, true); }
+}
+
+document.getElementById("updForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  saveUpdateForm(true);
+});
+
+document.getElementById("saveDraftBtn").addEventListener("click", () => saveUpdateForm(false));
+
+document.getElementById("previewUpdBtn").addEventListener("click", () => {
+  const preview = {
+    version: document.getElementById("u_version").value.trim() || "1.0",
+    title: document.getElementById("u_title").value.trim() || "Update Available",
+    message: document.getElementById("u_message").value.trim(),
+    primary_url: document.getElementById("u_primary_url").value.trim(),
+    force: document.getElementById("u_force").value === "1",
+    buttons: ACTIVE_BUTTON_OBJS
+  };
+  showUpdateModal(preview, true);
+});
+
+document.getElementById("btnForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const res = await apiPost("/api/admin/update/button/save", Object.fromEntries(new FormData(e.target).entries()));
+    showToast(res.message);
+    setTimeout(() => location.reload(), 650);
+  } catch (err) { showToast(err.message, true); }
+});
+
+document.getElementById("resetBtnForm").addEventListener("click", () => {
+  document.getElementById("btnFormHeading").textContent = "Add Update Button (Telegram / WhatsApp / More)";
+  document.getElementById("b_id").value = "";
+  document.getElementById("btnForm").reset();
+});
+
+document.querySelectorAll(".edit-ub-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const b = JSON.parse(btn.dataset.btn);
+    document.getElementById("btnFormHeading").textContent = "Edit Button #" + b.id;
+    document.getElementById("b_id").value = b.id;
+    document.getElementById("b_label").value = b.label;
+    document.getElementById("b_url").value = b.url;
+    document.getElementById("b_style").value = b.style;
+    document.getElementById("b_order").value = b.sort_order;
+    document.getElementById("btnForm").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+});
+
+document.querySelectorAll(".toggle-ub-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    try {
+      const res = await apiPost("/api/admin/update/button/toggle", { id: btn.dataset.id });
+      showToast(res.message);
+      setTimeout(() => location.reload(), 550);
+    } catch (err) { showToast(err.message, true); }
+  });
+});
+
+document.querySelectorAll(".del-ub-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    if (!confirm("Delete this update button?")) return;
+    try {
+      const res = await apiPost("/api/admin/update/button/delete", { id: btn.dataset.id });
+      showToast(res.message);
+      setTimeout(() => location.reload(), 550);
+    } catch (err) { showToast(err.message, true); }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#0B0E14">
+  <title>Admin — {{ site.platform_name }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ site.logo_url }}">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="stylesheet" href="/static/css/style.css?v=9">
+
+
+
+<style id="zxAdminTopbarFix">
+  header, .topbar, .admin-topbar {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 8px 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  header::-webkit-scrollbar, .topbar::-webkit-scrollbar, .admin-topbar::-webkit-scrollbar {
+    display: none;
+  }
+  header > *, .topbar > *, .admin-topbar > * {
+    flex-shrink: 0;
+    min-width: 0;
+  }
+  .sidebar a, aside a, .nav-list a {
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body style="padding-bottom:24px;">
+  <header class="admin-topbar">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+      <button type="button" class="hamburger-btn" onclick="toggleAdminMenu()" aria-label="Open menu" aria-expanded="false" id="adminMenuBtn">☰</button>
+      <a href="/admin" style="display:inline-flex;align-items:center;gap:8px;color:var(--text);min-width:0;">
+        <img src="{{ site.logo_url }}" alt="ZX OM FF" style="width:26px;height:26px;border-radius:7px;flex-shrink:0;">
+        <span class="admin-brand-title">{{ site.platform_name }} Admin</span>
+      </a>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+      <button type="button" class="icon-btn alert-bell-btn" onclick="enableAlertsAndVibrate(true)" title="Enable Join Alerts & Vibrate" aria-label="Enable Alerts">🔔</button>
+      <button type="button" class="icon-btn" onclick="toggleTheme()" title="Toggle Theme" aria-label="Toggle Theme">🌓</button>
+      
+      
+      
+      
+
+      
+      
+      
+      <a href="/admin/onboarding?focus=new_user"><span class="nav-ico">✨</span><span>NEW USER</span></a>
+      <a href="/admin/onboarding?focus=telegram"><span class="nav-ico">✈️</span><span>Telegram Link</span></a>
+      <a href="/admin/onboarding?focus=whatsapp"><span class="nav-ico">💬</span><span>WhatsApp Link</span></a>
+      <a href="/admin/settings" class="icon-btn" title="Settings" aria-label="Settings">⚙️</a>
+      <a href="/" class="btn btn-outline btn-sm">Site</a>
+    </div>
+  </header>
+
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleAdminMenu(false)"></div>
+  <aside id="adminDrawer" class="admin-drawer" aria-hidden="true">
+    <div class="admin-drawer-head">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <img src="{{ site.logo_url }}" alt="ZX" style="width:24px;height:24px;border-radius:6px;">
+        <strong style="font-size:0.86rem;letter-spacing:0.03em;">ADMIN MENU</strong>
+      </div>
+      <button type="button" class="icon-btn" onclick="toggleAdminMenu(false)" aria-label="Close Menu">✕</button>
+    </div>
+    <nav class="admin-nav">
+      <a href="/admin" class="{{ 'active' if admin_page=='dashboard' else '' }}"><span class="nav-ico">📊</span><span>Dashboard</span></a>
+      <a href="/admin/find-id" class="{{ 'active' if admin_page=='find_id' else '' }}"><span class="nav-ico">🔍</span><span>Find ID</span></a>
+      <a href="/admin/users" class="{{ 'active' if admin_page=='users' else '' }}"><span class="nav-ico">👥</span><span>Users</span></a>
+      <a href="/admin/tournaments" class="{{ 'active' if admin_page=='tournaments' else '' }}"><span class="nav-ico">🏆</span><span>Tournaments</span></a>
+      <a href="/admin/participants" class="{{ 'active' if admin_page=='participants' else '' }}"><span class="nav-ico">🎮</span><span>Participants</span></a>
+      <a href="/admin/claims" class="{{ 'active' if admin_page=='claims' else '' }}">
+        <span class="nav-ico">📸</span><span>Prize Claims</span>
+        <span class="nav-badge" id="adminClaimsBadge" style="{{ '' if pending_claims_badge > 0 else 'display:none;' }}">{{ pending_claims_badge }}</span>
+      </a>
+      <a href="/admin/leaderboard" class="{{ 'active' if admin_page=='leaderboard' else '' }}"><span class="nav-ico">🏆</span><span>Leaderboard</span></a>
+      <a href="/admin/results" class="{{ 'active' if admin_page=='results' else '' }}"><span class="nav-ico">🥇</span><span>Match Results</span></a>
+      <a href="/admin/wallet" class="{{ 'active' if admin_page=='wallet' else '' }}"><span class="nav-ico">💳</span><span>Wallet</span></a>
+      <a href="/admin/rewards" class="{{ 'active' if admin_page=='rewards' else '' }}"><span class="nav-ico">🎁</span><span>Rewards</span></a>
+      <a href="/admin/tasks" class="{{ 'active' if admin_page=='tasks' else '' }}"><span class="nav-ico">✅</span><span>Tasks</span></a>
+      <a href="/admin/tickets" class="{{ 'active' if admin_page=='tickets' else '' }}"><span class="nav-ico">🎫</span><span>Support Tickets</span></a>
+      <a href="/admin/notifications" class="{{ 'active' if admin_page=='notifications' else '' }}"><span class="nav-ico">🔔</span><span>Notifications</span></a>
+      <a href="/admin/updates" class="{{ 'active' if admin_page=='updates' else '' }}"><span class="nav-ico">🔄</span><span>Update Now</span></a>
+      <a href="/admin/settings" class="{{ 'active' if admin_page=='settings' else '' }}"><span class="nav-ico">⚙️</span><span>Settings</span></a>
+      <a href="/admin/profile" class="{{ 'active' if admin_page=='profile' else '' }}"><span class="nav-ico">🛡️</span><span>Admin Profile</span></a>
+      <div class="admin-nav-divider"></div>
+      <form method="POST" action="/admin/logout" class="logout-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="logout-btn"><span class="nav-ico">↩</span><span>Logout</span></button>
+      </form>
+    </nav>
+  </aside>
+
+  <div id="zxModalBg" class="zx-modal-bg"><div id="zxModalBox" class="zx-modal"></div></div>
+
+  <main class="container" style="padding-top:14px;">
+    <div id="toast"></div>
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="/static/js/app.js?v=11"></script>
+  <script>
+    function toggleAdminMenu(forceState) {
+      const drawer = document.getElementById("adminDrawer");
+      const backdrop = document.getElementById("drawerBackdrop");
+      const btn = document.getElementById("adminMenuBtn");
+      const shouldOpen = typeof forceState === "boolean" ? forceState : !drawer.classList.contains("open");
+      drawer.classList.toggle("open", shouldOpen);
+      backdrop.classList.toggle("open", shouldOpen);
+      drawer.setAttribute("aria-hidden", String(!shouldOpen));
+      if (btn) btn.setAttribute("aria-expanded", String(shouldOpen));
+      document.body.style.overflow = shouldOpen ? "hidden" : "";
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") toggleAdminMenu(false);
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

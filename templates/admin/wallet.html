@@ -1,0 +1,49 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="card anim-in">
+  <h3 style="margin-bottom:4px;">Admin Credit / Deduct Reward Points</h3>
+  <p class="section-sub" style="margin-bottom:10px;">Credit (+) or deduct (-) free reward points. Every change is recorded in Wallet Transactions and Audit Logs.</p>
+  <form id="wForm" class="grid grid-4" style="align-items:end;">
+    <div><label>Player</label><select name="user_id" style="margin:0;">{% for u in users %}<option value="{{ u.id }}">{{ u.full_name }} (₹{{ u.wallet.balance if u.wallet else 0 }} · 🪙 {{ u.wallet.coins if u.wallet else 0 }})</option>{% endfor %}</select></div>
+        <div>
+      <label>Select Currency (Coin / ₹)</label>
+      <select name="currency" id="walCurSelect">
+        <option value="inr">₹ Wallet Balance</option>
+        <option value="coin">🪙 Coins</option>
+      </select>
+    </div>
+<div><label>Points (+/-)</label><input class="input" type="number" name="amount" required placeholder="100 or -25" style="margin:0;"></div>
+    <div><label>Reason / Note</label><input class="input" name="description" placeholder="Admin Credit Points" style="margin:0;"></div>
+    <div><button class="btn btn-primary btn-block">Apply Points</button></div>
+  </form>
+</div>
+<div class="card table-wrap anim-in delay-1">
+  <h3 style="margin-bottom:8px;">Reward Points Transactions</h3>
+  <table>
+    <thead><tr><th>Ref</th><th>User</th><th>Type</th><th>Points</th><th>Balance</th><th>Note</th></tr></thead>
+    <tbody>
+      {% for tx in txns %}
+      <tr>
+        <td><code>{{ tx.ref_id }}</code></td>
+        <td>{{ tx.user.full_name }}</td>
+        <td><span class="badge">{{ tx.tx_type }}</span></td>
+        <td class="num {{ 'text-success' if tx.amount >= 0 else 'text-danger' }}">{{ '+₹%.2f'|format(tx.amount) if tx.amount >= 0 else '-₹%.2f'|format(-tx.amount) }}</td>
+        <td class="num">₹{{ tx.balance_after }}</td>
+        <td class="muted">{{ tx.description }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No transactions yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("wForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try { const res = await apiPost("/api/admin/wallet/adjust", Object.fromEntries(new FormData(e.target).entries())); showToast(res.message); setTimeout(() => location.reload(), 650); }
+  catch (err) { showToast(err.message, true); }
+});
+</script>
+{% endblock %}

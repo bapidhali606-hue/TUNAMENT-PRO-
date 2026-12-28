@@ -1,0 +1,124 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="card cyber-card anim-in">
+  <h3 id="obHeading" style="margin-bottom:4px;">✨ NEW USER — Add / Edit Onboarding Step</h3>
+  <p class="section-sub" style="margin-bottom:10px;">Manage Welcome, Telegram Channel Link, WhatsApp Channel Link, Notification Allow, or add unlimited extra steps.</p>
+  <form id="obForm" class="grid grid-2">
+    <input type="hidden" name="id" id="ob_id" value="">
+    <div>
+      <label>Step Type</label>
+      <select name="step_key" id="ob_key">
+        <option value="welcome">1. Welcome</option>
+        <option value="telegram">2. Telegram Channel Link</option>
+        <option value="whatsapp">3. WhatsApp Channel Link</option>
+        <option value="notify">4. Notification Allow</option>
+        <option value="custom">Custom Step / Link</option>
+      </select>
+    </div>
+    <div>
+      <label>Order</label>
+      <input class="input" type="number" min="1" name="sort_order" id="ob_order" value="{{ (steps|length) + 1 }}">
+    </div>
+    <div>
+      <label>Badge</label>
+      <input class="input" name="badge" id="ob_badge" placeholder="e.g. TELEGRAM CHANNEL">
+    </div>
+    <div>
+      <label>Title</label>
+      <input class="input" name="title" id="ob_title" required placeholder="e.g. Join Telegram Channel">
+    </div>
+    <div>
+      <label>Button Label</label>
+      <input class="input" name="button_label" id="ob_label" value="Open" placeholder="e.g. Join Telegram Channel">
+    </div>
+    <div>
+      <label>Button Style</label>
+      <select name="button_style" id="ob_style">
+        <option value="neon">Neon Green</option>
+        <option value="tg">Telegram Blue</option>
+        <option value="wa">WhatsApp Green</option>
+        <option value="ghost">Glass Ghost</option>
+      </select>
+    </div>
+    <div style="grid-column:1 / -1;">
+      <label>Link URL (use <code>__NOTIFY__</code> for browser notification prompt, or leave blank for Next)</label>
+      <input class="input" name="button_url" id="ob_url" placeholder="https://t.me/Zx_OM_FF_07 or https://wa.me/...">
+    </div>
+    <div style="grid-column:1 / -1;">
+      <label>Description</label>
+      <input class="input" name="description" id="ob_desc" placeholder="Short neon card subtitle">
+    </div>
+    <div>
+      <label>Status</label>
+      <select name="is_active" id="ob_active">
+        <option value="1">Active</option>
+        <option value="0">Hidden</option>
+      </select>
+    </div>
+    <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary" style="min-width:140px;">Save Step</button>
+      <button type="button" class="btn btn-outline" onclick="resetObForm()">Reset</button>
+    </div>
+  </form>
+</div>
+
+<div class="card table-wrap anim-in delay-1">
+  <h3 style="margin-bottom:8px;">Onboarding Steps ({{ steps|length }})</h3>
+  <table>
+    <thead><tr><th>#</th><th>Step</th><th>Button / Link</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for s in steps %}
+      {% set spay = {"id": s.id, "step_key": s.step_key, "sort_order": s.sort_order, "badge": s.badge, "title": s.title, "button_label": s.button_label, "button_style": s.button_style, "button_url": s.button_url, "description": s.description, "is_active": s.is_active} %}
+      <tr>
+        <td class="num"><strong>{{ s.sort_order }}</strong></td>
+        <td><strong>{{ s.title }}</strong><br><small class="subtle">{{ s.badge }} · {{ s.step_key }}</small></td>
+        <td><span class="badge badge-info">{{ s.button_label }}</span><br><small class="subtle">{{ s.button_url or 'Next step' }}</small></td>
+        <td><span class="badge {{ 'badge-ok' if s.is_active else 'badge-warn' }}">{{ 'Active' if s.is_active else 'Off' }}</span></td>
+        <td style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm edit-ob-btn" data-step='{{ spay|tojson }}'>Edit</button>
+          <button type="button" class="btn btn-danger btn-sm del-ob-btn" data-id="{{ s.id }}">Delete</button>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No onboarding steps yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function fillOb(s) {
+  document.getElementById("obHeading").textContent = s.id ? ("✏️ Edit Step #" + s.id) : "✨ Add Onboarding Step";
+  document.getElementById("ob_id").value = s.id || "";
+  document.getElementById("ob_key").value = s.step_key || "custom";
+  document.getElementById("ob_order").value = s.sort_order || 1;
+  document.getElementById("ob_badge").value = s.badge || "";
+  document.getElementById("ob_title").value = s.title || "";
+  document.getElementById("ob_label").value = s.button_label || "Open";
+  document.getElementById("ob_style").value = s.button_style || "neon";
+  document.getElementById("ob_url").value = s.button_url || "";
+  document.getElementById("ob_desc").value = s.description || "";
+  document.getElementById("ob_active").value = String(s.is_active ?? 1);
+}
+function resetObForm() {
+  fillOb({ sort_order: {{ (steps|length) + 1 }}, button_label: "Open", button_style: "neon", is_active: 1 });
+}
+document.querySelectorAll(".edit-ob-btn").forEach(b => b.addEventListener("click", () => { fillOb(JSON.parse(b.dataset.step)); window.scrollTo({top:0,behavior:"smooth"}); }));
+document.querySelectorAll(".del-ob-btn").forEach(b => b.addEventListener("click", async () => {
+  if (!confirm("Delete this onboarding step?")) return;
+  try { const r = await apiPost("/api/admin/onboarding/delete", { id: b.dataset.id }); showToast(r.message); setTimeout(()=>location.reload(),550); }
+  catch (e) { showToast(e.message, true); }
+}));
+document.getElementById("obForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try { const r = await apiPost("/api/admin/onboarding/save", Object.fromEntries(new FormData(e.target).entries())); showToast(r.message); setTimeout(()=>location.reload(),600); }
+  catch (err) { showToast(err.message, true); }
+});
+const focusKey = new URLSearchParams(location.search).get("focus");
+if (focusKey === "telegram" || focusKey === "whatsapp") {
+  const row = [...document.querySelectorAll(".edit-ob-btn")].find(b => JSON.parse(b.dataset.step).step_key === focusKey);
+  if (row) row.click();
+}
+</script>
+{% endblock %}

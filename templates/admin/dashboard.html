@@ -1,0 +1,98 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="meta-row" style="margin-bottom:10px;flex-wrap:wrap;">
+  <h2 style="margin:0;">Dashboard</h2>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    <a href="/admin/tournaments" class="btn btn-primary btn-sm">+ Tournament</a>
+    <a href="/admin/claims" class="btn btn-outline btn-sm">Claims ({{ stats.pending_claims }})</a>
+    <a href="/admin/wallet" class="btn btn-outline btn-sm">Deposits ({{ stats.pending_deposits }})</a>
+    <a href="/admin/updates" class="btn btn-outline btn-sm">Update Now</a>
+  </div>
+</div>
+
+<div class="grid grid-4 anim-in">
+  <div class="card stat-card"><div class="stat-val">{{ stats.total_users }}</div><div class="stat-lbl">Users ({{ stats.active_users }} active)</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ stats.active_tournaments }}</div><div class="stat-lbl">Active Matches</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ stats.total_participants }}</div><div class="stat-lbl">Participants</div></div>
+  <div class="card stat-card"><div class="stat-val text-warning">{{ stats.pending_claims }}</div><div class="stat-lbl">Prize Claims</div></div>
+  <div class="card stat-card"><div class="stat-val accent">{{ stats.pending_deposits }}</div><div class="stat-lbl">Pending Deposits</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ stats.completed_matches }}</div><div class="stat-lbl">Completed</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ stats.pending_tickets }}</div><div class="stat-lbl">Open Tickets</div></div>
+  <div class="card stat-card"><div class="stat-val text-success">₹{{ stats.total_prizes }}</div><div class="stat-lbl">Prizes Paid</div></div>
+</div>
+
+<div class="card anim-in delay-1">
+  <h3 style="margin-bottom:8px;">Tournament Participation</h3>
+  {% if chart_labels %}
+    <canvas id="tourChart" height="82"></canvas>
+  {% else %}
+    <p class="muted" style="font-size:0.8rem;">Create a tournament to view activity chart.</p>
+  {% endif %}
+</div>
+
+<div class="grid grid-2 anim-in delay-2">
+  <div class="card table-wrap">
+    <h3 style="margin-bottom:6px;">Recent Match Joins</h3>
+    <table>
+      <thead><tr><th>Player / IGN</th><th>UID</th><th>Match</th></tr></thead>
+      <tbody>
+        {% for j in recent_joins %}
+        <tr>
+          <td>{{ j.game_name or j.user.full_name }}</td>
+          <td class="num muted">{{ j.game_uid or j.user.game_uid }}</td>
+          <td class="subtle">{{ j.tournament.title[:20] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="muted">No match joins yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card table-wrap">
+    <h3 style="margin-bottom:6px;">Recent Tickets</h3>
+    <table>
+      <thead><tr><th>Subject</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for tk in recent_tickets %}
+        <tr><td>{{ tk.subject }}</td><td><span class="badge {{ 'badge-warn' if tk.status == 'open' else 'badge-ok' }}">{{ tk.status }}</span></td></tr>
+        {% else %}
+        <tr><td colspan="2" class="muted">No tickets yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if chart_labels %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const ctx = document.getElementById("tourChart");
+if (ctx && window.Chart) {
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  const tickColor = isLight ? "#475569" : "#94A3B8";
+  const gridColor = isLight ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.06)";
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: {{ chart_labels|tojson }},
+      datasets: [{
+        label: "Joined",
+        data: {{ chart_data|tojson }},
+        backgroundColor: "rgba(59, 130, 246, 0.78)",
+        borderRadius: 5,
+        maxBarThickness: 36
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: tickColor }, grid: { display: false } },
+        y: { beginAtZero: true, ticks: { color: tickColor, precision: 0 }, grid: { color: gridColor } }
+      }
+    }
+  });
+}
+</script>
+{% endif %}
+{% endblock %}

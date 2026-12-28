@@ -1,0 +1,39 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<h2 class="section-title" style="margin-top:0;">Users</h2>
+<form method="GET" class="card grid grid-3" style="align-items:end;">
+  <div><label>Search</label><input class="input" name="q" value="{{ q }}" placeholder="Name, email, or UID" style="margin:0;"></div>
+  <div><label>Status</label><select name="status" style="margin:0;"><option value="">All</option><option value="active" {{ 'selected' if status=='active' else '' }}>Active</option><option value="suspended" {{ 'selected' if status=='suspended' else '' }}>Suspended</option></select></div>
+  <div><button class="btn btn-primary btn-block">Filter</button></div>
+</form>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>User</th><th>UID</th><th>Wallet</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td class="num muted">#{{ u.id }}</td>
+        <td><strong>{{ u.full_name }}</strong><br><small class="subtle">{{ u.email }}</small></td>
+        <td class="num">{{ u.game_uid }}</td>
+        <td class="num"><strong>₹{{ u.wallet.balance if u.wallet else 0 }}</strong></td>
+        <td><span class="badge {{ 'badge-ok' if u.is_active_user else 'badge-live' }}">{{ 'Active' if u.is_active_user else 'Suspended' }}</span></td>
+        <td style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="toggleU({{ u.id }})">{{ 'Suspend' if u.is_active_user else 'Reactivate' }}</button>
+          <a href="/admin/wallet" class="btn btn-outline btn-sm">Wallet</a>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No users found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function toggleU(user_id) {
+  try { const res = await apiPost("/api/admin/user/toggle", { user_id }); showToast(res.message); setTimeout(() => location.reload(), 600); }
+  catch (err) { showToast(err.message, true); }
+}
+</script>
+{% endblock %}

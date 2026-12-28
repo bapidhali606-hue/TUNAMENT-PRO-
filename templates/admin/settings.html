@@ -1,0 +1,163 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<style>
+  .zx-cur-grp{display:inline-flex;gap:4px;background:rgba(15,23,42,.85);padding:3px;border-radius:10px;border:1px solid rgba(148,163,184,.2);}
+  .zx-cur-btn{border:0;background:transparent;color:#94a3b8;font-size:.74rem;font-weight:800;padding:5px 10px;border-radius:7px;cursor:pointer;transition:.15s;}
+  .zx-cur-btn.active-coin{background:rgba(250,204,21,.2);color:#facc15;box-shadow:inset 0 0 0 1px rgba(250,204,21,.45);}
+  .zx-cur-btn.active-inr{background:rgba(56,189,248,.2);color:#38bdf8;box-shadow:inset 0 0 0 1px rgba(56,189,248,.45);}
+</style>
+
+<form id="sForm" class="grid grid-2 anim-in">
+  <div class="card">
+    <h3 style="margin-bottom:10px;">Website &amp; Branding</h3>
+    <label>Website Name</label>
+    <input class="input" name="platform_name" value="{{ cfg.platform_name }}" placeholder="e.g. ZX OM FF">
+
+    <label>Brand Name</label>
+    <input class="input" name="brand_name" value="{{ cfg.brand_name or cfg.platform_name }}" placeholder="e.g. ZX OM FF">
+
+    <label>Website Logo Photo (Topbar &amp; Icon)</label>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+      <img id="prev_logo" src="{{ cfg.logo_url or '/static/images/logo.svg' }}" alt="Logo" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid rgba(56,189,248,0.35);background:#0b1220;flex-shrink:0;">
+      <input class="input" name="logo_url" id="inp_logo" value="{{ cfg.logo_url or '/static/images/logo.svg' }}" style="margin:0;flex:1;">
+      <label class="btn btn-outline btn-sm" style="margin:0;cursor:pointer;white-space:nowrap;">
+        📷 Upload
+        <input type="file" accept="image/*" style="display:none;" onchange="uploadBrandImg(this, 'logo')">
+      </label>
+    </div>
+
+    <label>Website Loading Screen Photo (blank = use Logo)</label>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+      <img id="prev_loader" src="{{ cfg.loader_logo_url or cfg.logo_url or '/static/images/logo.svg' }}" alt="Loader" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid rgba(0,255,102,0.35);background:#0b1220;flex-shrink:0;">
+      <input class="input" name="loader_logo_url" id="inp_loader" value="{{ cfg.loader_logo_url or '' }}" placeholder="Leave blank to use Website Logo" style="margin:0;flex:1;">
+      <label class="btn btn-outline btn-sm" style="margin:0;cursor:pointer;white-space:nowrap;">
+        📷 Upload
+        <input type="file" accept="image/*" style="display:none;" onchange="uploadBrandImg(this, 'loader')">
+      </label>
+    </div>
+
+    <label>Maintenance Mode</label>
+    <select name="maintenance_mode">
+      <option value="0" {{ 'selected' if cfg.maintenance_mode != '1' else '' }}>Off</option>
+      <option value="1" {{ 'selected' if cfg.maintenance_mode == '1' else '' }}>On</option>
+    </select>
+    <label>Claim Prize System</label>
+    <select name="claim_prize_enabled">
+      <option value="1" {{ 'selected' if cfg.claim_prize_enabled != '0' else '' }}>On (Players Can Claim)</option>
+      <option value="0" {{ 'selected' if cfg.claim_prize_enabled == '0' else '' }}>Off (Disabled)</option>
+    </select>
+    <label>Available Free Reward Offers</label>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+      <select name="free_rewards_enabled" style="margin:0;flex:1;">
+        <option value="1" {{ 'selected' if cfg.free_rewards_enabled != '0' else '' }}>On (Visible to Players)</option>
+        <option value="0" {{ 'selected' if cfg.free_rewards_enabled == '0' else '' }}>Off (Hidden / Disabled)</option>
+      </select>
+      <a href="/admin/rewards" class="btn btn-outline btn-sm" style="white-space:nowrap;">🎁 Manage</a>
+    </div>
+    <label>Free Reward Offers Payout Type</label>
+    <select name="free_reward_currency">
+      <option value="coin" {{ 'selected' if cfg.free_reward_currency != 'inr' else '' }}>🪙 Coins (Exchangeable to ₹)</option>
+      <option value="inr" {{ 'selected' if cfg.free_reward_currency == 'inr' else '' }}>₹ Direct Wallet Balance</option>
+    </select>
+    <div class="grid grid-2">
+      <div>
+        <label>Coins per ₹1 (Exchange Rate)</label>
+        <input class="input" type="number" min="1" name="coins_per_rupee" value="{{ cfg.coins_per_rupee or 100 }}">
+      </div>
+      <div>
+        <label>Coin Exchange</label>
+        <select name="coin_exchange_enabled">
+          <option value="1" {{ 'selected' if cfg.coin_exchange_enabled != '0' else '' }}>On</option>
+          <option value="0" {{ 'selected' if cfg.coin_exchange_enabled == '0' else '' }}>Off</option>
+        </select>
+      </div>
+    </div>
+    <label>WhatsApp Link</label><input class="input" name="whatsapp_url" value="{{ cfg.whatsapp_url }}">
+    <label>Telegram Link</label><input class="input" name="telegram_url" value="{{ cfg.telegram_url }}">
+    <div class="grid grid-2" style="gap:10px;margin-bottom:8px;">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+          <label style="margin:0;">Daily Check-In Bonus</label>
+          <div class="zx-cur-grp">
+            <button type="button" class="zx-cur-btn {{ 'active-coin' if cfg.daily_checkin_currency != 'inr' else '' }}" onclick="setBonusCur('daily_checkin_currency','coin',this)">🪙 Coin</button>
+            <button type="button" class="zx-cur-btn {{ 'active-inr' if cfg.daily_checkin_currency == 'inr' else '' }}" onclick="setBonusCur('daily_checkin_currency','inr',this)">₹</button>
+          </div>
+        </div>
+        <input type="hidden" name="daily_checkin_currency" id="inp_daily_checkin_currency" value="{{ cfg.daily_checkin_currency or 'coin' }}">
+        <input class="input" type="number" min="0" step="0.01" name="daily_checkin_pts" value="{{ cfg.daily_checkin_pts or 25 }}" style="margin:0;">
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+          <label style="margin:0;">Welcome Bonus</label>
+          <div class="zx-cur-grp">
+            <button type="button" class="zx-cur-btn {{ 'active-coin' if cfg.welcome_currency == 'coin' else '' }}" onclick="setBonusCur('welcome_currency','coin',this)">🪙 Coin</button>
+            <button type="button" class="zx-cur-btn {{ 'active-inr' if cfg.welcome_currency != 'coin' else '' }}" onclick="setBonusCur('welcome_currency','inr',this)">₹</button>
+          </div>
+        </div>
+        <input type="hidden" name="welcome_currency" id="inp_welcome_currency" value="{{ cfg.welcome_currency or 'inr' }}">
+        <input class="input" type="number" min="0" step="0.01" name="welcome_pts" value="{{ cfg.welcome_pts or 50 }}" style="margin:0;">
+      </div>
+    </div>
+    <label>Support Email</label><input class="input" type="email" name="support_email" value="{{ cfg.support_email }}">
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:4px;">FamPay Gateway</h3>
+    <p class="section-sub" style="margin-bottom:10px;">
+      FAMGATEWAY_URL: <strong class="{{ 'text-success' if url_configured else 'text-danger' }}">{{ 'Saved' if url_configured else 'Not Set' }}</strong> ·
+      FAMGATEWAY_KEY: <strong class="{{ 'text-success' if key_configured else 'text-danger' }}">{{ 'Saved' if key_configured else 'Not Set' }}</strong>
+    </p>
+    <label>FAMGATEWAY_URL</label>
+    <input class="input" type="url" name="famgateway_url" value="{{ cfg.famgateway_url or '' }}" placeholder="https://famgateway.in/api/create-order">
+    <label>FAMGATEWAY_KEY (blank = keep saved)</label>
+    <input class="input" type="password" name="famgateway_key" autocomplete="new-password" placeholder="{{ 'Leave blank to keep saved key' if key_configured else 'Paste API key or set in .env' }}">
+    <p class="subtle" style="font-size:0.74rem;margin:2px 0 12px;">Only these 2 settings are used (in <code>.env</code> or here). Requests use Bearer auth and webhook signatures verify with <code>FAMGATEWAY_KEY</code>.</p>
+    <button class="btn btn-primary btn-block">Save All Settings</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+
+function setBonusCur(field, val, btn) {
+  document.getElementById("inp_" + field).value = val;
+  const grp = btn.parentElement;
+  grp.querySelectorAll(".zx-cur-btn").forEach(b => b.classList.remove("active-coin", "active-inr"));
+  btn.classList.add(val === "coin" ? "active-coin" : "active-inr");
+}
+
+async function uploadBrandImg(input, kind) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append("image", file);
+  fd.append("kind", kind);
+  try {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    const r = await fetch("/api/admin/settings/upload-branding", {
+      method: "POST",
+      headers: csrf ? { "X-CSRF-Token": csrf } : {},
+      body: fd,
+    });
+    const res = await r.json();
+    if (!r.ok || !res.ok) throw new Error(res.error || "Upload failed");
+    document.getElementById("inp_" + kind).value = res.url;
+    document.getElementById("prev_" + kind).src = res.url;
+    showToast("Photo uploaded! Now click Save All Settings.");
+  } catch (err) {
+    showToast(err.message, true);
+  } finally {
+    input.value = "";
+  }
+}
+
+document.getElementById("sForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const res = await apiPost("/api/admin/settings/save", Object.fromEntries(new FormData(e.target).entries()));
+    showToast(res.message);
+    setTimeout(() => location.reload(), 650);
+  } catch (err) { showToast(err.message, true); }
+});
+</script>
+{% endblock %}

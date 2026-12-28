@@ -1,0 +1,63 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="card anim-in">
+  <h3 style="margin-bottom:6px;">Publish Match Result</h3>
+  <p class="section-sub" style="margin-bottom:10px;">Select match and kills to auto-calculate the per-kill reward preview.</p>
+  <form id="resForm" class="grid grid-3">
+    <div>
+      <label>Tournament</label>
+      <select name="tournament_id" id="resTour" required>
+        {% for t in tournaments %}
+        <option value="{{ t.id }}" data-kill="{{ t.per_kill_reward }}">{{ t.title }} (₹{{ t.per_kill_reward }}/kill)</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div><label>Player</label><select name="user_id" required>{% for u in users %}<option value="{{ u.id }}">{{ u.full_name }} ({{ u.game_uid }})</option>{% endfor %}</select></div>
+    <div><label>Rank</label><input class="input" type="number" min="1" name="rank_pos" value="1" required></div>
+    <div><label>Kills</label><input class="input" type="number" min="0" name="kills" id="resKills" value="0" required></div>
+    <div><label>Points</label><input class="input" type="number" min="0" name="points" value="10" required></div>
+    <div><label>Prize (₹) <span class="subtle" id="killHint"></span></label><input class="input" type="number" min="0" name="reward_amount" id="resReward" value="0" required></div>
+    <div style="grid-column:1 / -1;"><button class="btn btn-primary">Publish Result &amp; Credit ₹</button></div>
+  </form>
+</div>
+<div class="card table-wrap anim-in delay-1">
+  <h3 style="margin-bottom:8px;">Published Results</h3>
+  <table>
+    <thead><tr><th>Tournament</th><th>Player</th><th>Rank</th><th>Kills</th><th>Points</th><th>Prize</th></tr></thead>
+    <tbody>
+      {% for r in results %}
+      <tr><td>{{ r.tournament.title }}</td><td>{{ r.user.full_name }}</td><td class="num">#{{ r.rank_pos }}</td><td class="num">{{ r.kills }}</td><td class="num">{{ r.points }}</td><td class="num text-success">₹{{ r.reward_amount }}</td></tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No results published yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const resTour = document.getElementById("resTour");
+const resKills = document.getElementById("resKills");
+const resReward = document.getElementById("resReward");
+const killHint = document.getElementById("killHint");
+function updateKillHint() {
+  if (!resTour || !resKills || !killHint) return;
+  const opt = resTour.options[resTour.selectedIndex];
+  const rate = parseInt((opt && opt.dataset.kill) || "0", 10) || 0;
+  const kills = Math.max(0, parseInt(resKills.value || "0", 10) || 0);
+  const est = rate * kills;
+  killHint.textContent = `(Kill est: ₹${est})`;
+  if (resReward) resReward.value = est;
+}
+if (resTour && resKills) {
+  resTour.addEventListener("change", updateKillHint);
+  resKills.addEventListener("input", updateKillHint);
+  updateKillHint();
+}
+document.getElementById("resForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try { const res = await apiPost("/api/admin/results/publish", Object.fromEntries(new FormData(e.target).entries())); showToast(res.message); setTimeout(() => location.reload(), 650); }
+  catch (err) { showToast(err.message, true); }
+});
+</script>
+{% endblock %}
