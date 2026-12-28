@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .zx-tcard{overflow:hidden;padding:0 !important;}
+  .zx-tbanner{position:relative;width:100%;height:165px;overflow:hidden;background:#0b1220;border-bottom:1px solid rgba(56,189,248,.18);}
+  .zx-tbanner img{width:100%;height:100%;object-fit:cover;display:block;}
+  .zx-tbanner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,10,16,.42) 0%,rgba(7,10,16,0) 45%,rgba(7,10,16,.72) 100%);pointer-events:none;}
+  .zx-tbanner-top{position:absolute;top:10px;left:10px;right:10px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .zx-tbody{padding:14px;}
+</style>
+
+<section class="hero anim-in">
+  <span class="badge">CREATED BY {{ site.brand_name or site.platform_name }}</span>
+  <h1>{{ site.platform_name }}</h1>
+  <p>Competitive Free Fire &amp; Call of Duty tournaments. Per-kill rewards, verified INR wallet, screenshot prize claims, and instant Room ID alerts.</p>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+    <a href="/tournaments" class="btn btn-primary">Browse Matches</a>
+    {% if current_user.is_authenticated %}
+      <a href="/dashboard" class="btn btn-outline">Dashboard</a>
+    {% else %}
+      <a href="/register" class="btn btn-outline">Create Account</a>
+    {% endif %}
+  </div>
+</section>
+
+{% if current_user.is_authenticated and stats %}
+<div class="grid grid-4 anim-in delay-1">
+  <div class="card stat-card"><div class="stat-val num">{{ stats.matches }}</div><div class="stat-lbl">My Matches</div></div>
+  <div class="card stat-card"><div class="stat-val num">{{ stats.completed }}</div><div class="stat-lbl">Completed</div></div>
+  <div class="card stat-card"><div class="stat-val text-warning num">{{ stats.kills }}</div><div class="stat-lbl">My Kills</div></div>
+  <div class="card stat-card"><div class="stat-val accent num">₹{{ stats.prizes }}</div><div class="stat-lbl">Prize Won</div></div>
+</div>
+{% endif %}
+
+<h2 class="section-title">Upcoming Matches</h2>
+<div class="grid grid-3 anim-in delay-2">
+  {% for t in upcoming %}
+  {% set raw_pct = ((t.joined_count / t.total_slots) * 100)|round|int if t.total_slots > 0 else 0 %}
+  {% set pct = 100 if raw_pct > 100 else raw_pct %}
+  <div class="card hover-lift zx-tcard">
+    {% if t.banner_url %}
+    <div class="zx-tbanner">
+      <img src="{{ t.banner_url }}" alt="{{ t.title }}">
+      <div class="zx-tbanner-top">
+        <span class="badge">{{ t.game }} · {{ t.mode }}</span>
+        <span class="countdown-badge" data-countdown="{{ t.start_datetime }}">--</span>
+      </div>
+    </div>
+    {% endif %}
+    <div class="zx-tbody">
+      {% if not t.banner_url %}
+      <div class="meta-row">
+        <span class="badge">{{ t.game }} · {{ t.mode }}</span>
+        <span class="countdown-badge" data-countdown="{{ t.start_datetime }}">--</span>
+      </div>
+      {% endif %}
+      <h3 style="margin-top:2px;">{{ t.title }}</h3>
+      <p class="section-sub" style="margin-top:3px;">{{ t.map_name }} · {{ t.start_datetime }}</p>
+      <div class="prize-row">
+        <span>Entry ₹{{ t.entry_fee }}</span>
+        <span class="kill-chip">Kill ₹{{ t.per_kill_reward }}</span>
+        <span class="text-success">Prize ₹{{ t.prize_pool }}</span>
+      </div>
+      <div class="progress"><div class="progress-bar" style="width:{{ pct }}%;"></div></div>
+      <a href="/tournament/{{ t.id }}" class="btn btn-primary btn-sm btn-block">Join · {{ t.joined_count }}/{{ t.total_slots }}</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="card"><p class="muted">No upcoming matches right now.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

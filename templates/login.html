@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Login — {{ site.platform_name }}{% endblock %}
+{% block content %}
+<div class="card anim-in" style="max-width:390px;margin:22px auto;">
+  <h2 style="margin-bottom:4px;">Sign in</h2>
+  <p class="section-sub" style="margin-bottom:14px;">Access your {{ site.platform_name }} account</p>
+  <form id="loginForm">
+    <input type="hidden" name="next" value="{{ next_url or '' }}">
+    <label>Email</label>
+    <input class="input" type="email" name="email" required placeholder="you@example.com" autocomplete="email">
+    <label>Password</label>
+    <div class="pw-wrap">
+      <input class="input" id="loginPw" type="password" name="password" required placeholder="Enter password" autocomplete="current-password">
+      <button type="button" class="pw-eye" onclick="togglePassword('loginPw')" aria-label="Show password">👁</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 12px;font-size:0.78rem;">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:500;"><input type="checkbox" name="remember" checked> Remember me</label>
+      <a href="/forgot-password">Forgot password?</a>
+    </div>
+    <button class="btn btn-primary btn-block">Login</button>
+  </form>
+  {% if google_enabled %}
+  <button type="button" class="btn btn-outline btn-block" style="margin-top:8px;" onclick="showToast('Google OAuth requires redirect callback setup.')">Continue with Google</button>
+  {% endif %}
+  <p style="text-align:center;margin-top:12px;font-size:0.78rem;" class="muted">New player? <a href="/register{% if next_url %}?next={{ next_url|urlencode }}{% endif %}">Create account</a></p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    const res = await apiPost("/api/login", {
+      email: fd.get("email"),
+      password: fd.get("password"),
+      remember: fd.get("remember") === "on",
+      next: fd.get("next") || ""
+    });
+    showToast(res.message);
+    window.location.href = res.redirect;
+  } catch (err) { showToast(err.message, true); }
+});
+</script>
+{% endblock %}

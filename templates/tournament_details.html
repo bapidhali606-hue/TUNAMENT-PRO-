@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+{% block title %}{{ t.title }} — {{ site.platform_name }}{% endblock %}
+{% block content %}
+<div class="card anim-in" style="overflow:hidden;">
+  {% if t.banner_url %}
+  <div style="margin:-14px -14px 14px -14px;overflow:hidden;border-radius:14px 14px 0 0;border-bottom:1px solid rgba(56,189,248,0.22);">
+    <img src="{{ t.banner_url }}" alt="{{ t.title }}" style="width:100%;max-height:220px;object-fit:cover;display:block;">
+  </div>
+  {% endif %}
+  <div class="meta-row">
+    <span class="badge {{ 'badge-live' if t.status == 'Live' else ('badge-ok' if t.status == 'Active' else 'badge-warn') }}">{{ t.game }} · {{ t.mode }} · {{ t.status }}</span>
+    <span class="countdown-badge" data-countdown="{{ t.start_datetime }}">--</span>
+  </div>
+  <h1 style="margin:4px 0;">{{ t.title }}</h1>
+  <p class="section-sub">{{ t.map_name }} · Match Time: {{ t.start_datetime }}</p>
+
+  <div class="grid grid-4" style="margin:12px 0;">
+    <div class="card stat-card" style="margin:0;"><div class="stat-val">₹{{ t.entry_fee }}</div><div class="stat-lbl">Entry Fee</div></div>
+    <div class="card stat-card" style="margin:0;"><div class="stat-val text-success">₹{{ t.prize_pool }}</div><div class="stat-lbl">Prize Pool</div></div>
+    <div class="card stat-card" style="margin:0;"><div class="stat-val text-warning">₹{{ t.per_kill_reward }}</div><div class="stat-lbl">Per Kill</div></div>
+    <div class="card stat-card" style="margin:0;"><div class="stat-val">{{ t.joined_count }}/{{ t.total_slots }}</div><div class="stat-lbl">Slots</div></div>
+  </div>
+
+  {% if is_joined %}
+    <div class="card" style="border-color:rgba(16,185,129,0.4);margin:0;">
+      <div class="meta-row" style="margin-bottom:4px;">
+        <strong class="text-success" style="font-size:0.84rem;">Registered &amp; Paid</strong>
+        <span class="subtle" style="font-size:0.74rem;">{{ my_join.game_name or current_user.game_name }} · UID {{ my_join.game_uid or current_user.game_uid }}</span>
+      </div>
+      {% if t.room_id %}
+        <div class="room-box"><span>Room ID: <strong>{{ t.room_id }}</strong></span><button type="button" class="btn btn-primary btn-sm" data-copy-el="{{ t.room_id }}" data-label="Room ID copied">Copy</button></div>
+        <div class="room-box"><span>Password: <strong>{{ t.room_password or 'No Password' }}</strong></span><button type="button" class="btn btn-outline btn-sm" data-copy-el="{{ t.room_password or '' }}" data-label="Password copied">Copy</button></div>
+      {% elif t.status != 'Completed' %}
+        <p class="muted" style="font-size:0.78rem;margin-top:4px;">Room ID &amp; Password will notify and vibrate your phone as soon as Admin releases them. Tap the bell icon (🔔) in top bar to enable alerts.</p>
+      {% endif %}
+    
+      <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(16,185,129,.09);border:1px solid rgba(16,185,129,.28);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="font-size:.76rem;color:#cbd5e1;line-height:1.45;">
+          <strong style="color:#34d399;">🏆 Match Complete? Claim Your Prize!</strong><br>
+          📸 Result Photo + 🎮 Game UID + 💳 UPI ID / QR pathan WhatsApp-e (<strong>+19289142507</strong>)
+        </div>
+        <a href="https://wa.me/19289142507?text={{ ('🏆 PRIZE CLAIM REQUEST
+Match: ' ~ t.title ~ '
+🎮 Game Name: ' ~ (my_join.game_name or current_user.game_name or '') ~ '
+🆔 Game UID: ' ~ (my_join.game_uid or current_user.game_uid or '') ~ '
+💳 My UPI ID / QR: (Attach below)
+📸 Result Screenshot: (Attach below)')|urlencode }}" target="_blank" rel="noopener" class="btn btn-success btn-sm" style="white-space:nowrap;">💬 Claim on WhatsApp</a>
+      </div>
+</div>
+  {% elif t.status != 'Active' %}
+    <button type="button" class="btn btn-outline btn-block" disabled>Registration Closed ({{ t.status }})</button>
+  {% elif t.joined_count >= t.total_slots %}
+    <button type="button" class="btn btn-outline btn-block" disabled>Match Full ({{ t.joined_count }}/{{ t.total_slots }})</button>
+  {% else %}
+    <form id="joinForm" class="join-stack" data-tid="{{ t.id }}" data-fee="{{ t.entry_fee }}" data-auth="{{ '1' if current_user.is_authenticated else '0' }}">
+      <label for="joinGameUid">Game UID</label>
+      <input class="input" id="joinGameUid" name="game_uid" required maxlength="40"
+        value="{{ current_user.game_uid if current_user.is_authenticated else '' }}"
+        placeholder="Enter your Game UID">
+
+      <label for="joinGameName">Game Name</label>
+      <input class="input" id="joinGameName" name="game_name" required maxlength="80"
+        value="{{ current_user.game_name if current_user.is_authenticated else '' }}"
+        placeholder="Enter your In-Game Name">
+
+      {% if current_user.is_authenticated %}
+        <button type="submit" class="btn btn-primary btn-block" id="joinBtn">
+          {% if t.entry_fee > 0 %}Pay ₹{{ t.entry_fee }} &amp; Join Match{% else %}Join Match (Free){% endif %}
+        </button>
+      {% else %}
+        <button type="submit" class="btn btn-primary btn-block" id="joinBtn">
+          {% if t.entry_fee > 0 %}Login to Pay ₹{{ t.entry_fee }} &amp; Join Match{% else %}Login to Join Match (Free){% endif %}
+        </button>
+      {% endif %}
+    </form>
+  {% endif %}
+</div>
+
+{% if t.status == 'Completed' and is_joined and site.claim_prize_enabled != '0' %}
+<div class="card anim-in" style="border-color:rgba(59,130,246,0.38);">
+  <div class="meta-row" style="margin-bottom:8px;">
+    <h3>Claim Your Prize</h3>
+    <span class="badge badge-ok">Per Kill ₹{{ t.per_kill_reward }}</span>
+  </div>
+
+  {% if my_claim %}
+    <div class="room-box" style="flex-direction:column;align-items:flex-start;gap:6px;">
+      <div class="meta-row" style="width:100%;margin:0;">
+        <strong>Status:</strong>
+        <span class="badge {{ 'badge-ok' if my_claim.status == 'approved' else ('badge-live' if my_claim.status == 'rejected' else 'badge-warn') }}">{{ my_claim.status|upper }}</span>
+      </div>
+      <div class="muted" style="font-size:0.8rem;">
+        Rank <strong>#{{ my_claim.rank_pos }}</strong> · Kills <strong>{{ my_claim.kills }}</strong> ·
+        {% if my_claim.status == 'approved' %}
+          Credited <strong class="text-success">₹{{ my_claim.approved_amount }}</strong>
+        {% else %}
+          Est. Kill Prize <strong>₹{{ my_claim.suggested_amount }}</strong>
+        {% endif %}
+      </div>
+      {% if my_claim.admin_note %}
+        <div class="subtle" style="font-size:0.76rem;">Admin: {{ my_claim.admin_note }}</div>
+      {% endif %}
+      <img src="/uploads/claims/{{ my_claim.screenshot_filename }}" alt="Submitted Screenshot" class="claim-thumb claim-zoom-btn" data-src="/uploads/claims/{{ my_claim.screenshot_filename }}">
+    </div>
+  {% else %}
+    <p class="section-sub" style="margin-bottom:10px;">Upload your match result screenshot (PNG/JPG/WEBP, max 5 MB). Admin will verify and credit your prize to your ₹ wallet.</p>
+    <form id="claimPrizeForm" enctype="multipart/form-data">
+      <div class="grid grid-2">
+        <div>
+          <label for="cRank">Final Rank (#)</label>
+          <input class="input" id="cRank" name="rank_pos" type="number" min="1" value="1" required>
+        </div>
+        <div>
+          <label for="cKills">Total Kills</label>
+          <input class="input" id="cKills" name="kills" type="number" min="0" value="0" required data-rate="{{ t.per_kill_reward }}">
+        </div>
+      </div>
+      <p class="subtle" style="font-size:0.76rem;margin:-4px 0 9px;">Estimated Kill Reward: <strong class="text-success" id="estKillPrize">₹0</strong> (₹{{ t.per_kill_reward }} × kills)</p>
+      <label for="cUpi">UPI ID (Optional note)</label>
+      <input class="input" id="cUpi" name="upi_id" placeholder="yourname@fam (prize credits to Wallet)">
+      <label for="cNote">Note (Optional)</label>
+      <input class="input" id="cNote" name="note" maxlength="255" placeholder="Any match note">
+      <div class="upload-box">
+        <label for="cShot">Result Screenshot (Required)</label>
+        <input id="cShot" name="screenshot" type="file" accept="image/png,image/jpeg,image/webp" required>
+        <img id="ssPreview" class="ss-preview" alt="Screenshot preview">
+      </div>
+      <button type="submit" class="btn btn-success btn-block" id="claimSubmitBtn">Submit Claim &amp; Send Screenshot</button>
+    </form>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h3 style="margin-bottom:4px;">Rules</h3>
+  <p class="muted" style="font-size:0.8rem;white-space:pre-line;">{{ t.rules }}</p>
+</div>
+
+{% if results %}
+<div class="card table-wrap">
+  <h3 style="margin-bottom:8px;">Match Results</h3>
+  <table>
+    <thead><tr><th>Rank</th><th>Player</th><th>Kills</th><th>Points</th><th>Prize</th></tr></thead>
+    <tbody>
+      {% for r in results %}
+      <tr><td>#{{ r.rank_pos }}</td><td>{{ r.user.game_name or r.user.full_name }}</td><td class="num">{{ r.kills }}</td><td class="num">{{ r.points }}</td><td class="text-success num" style="font-weight:700;">₹{{ r.reward_amount }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="card table-wrap">
+  <h3 style="margin-bottom:8px;">Players ({{ participants|length }})</h3>
+  <table>
+    <thead><tr><th>#</th><th>Game Name</th><th>Game UID</th></tr></thead>
+    <tbody>
+      {% for p in participants %}
+      <tr><td class="num">{{ loop.index }}</td><td>{{ p.game_name or p.user.game_name or p.user.full_name }}</td><td class="num">{{ p.game_uid or p.user.game_uid }}</td></tr>
+      {% else %}
+      <tr><td colspan="3" class="muted">No players joined yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .zx-ja-bg{position:fixed;inset:0;z-index:9999;background:rgba(3,6,14,.84);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:14px;}
+  .zx-ja-bg.open{display:flex;}
+  .zx-ja-card{
+    width:100%;max-width:385px;border-radius:18px;overflow:hidden;
+    background:linear-gradient(165deg,#0f172a 0%,#070b14 100%);
+    border:1px solid rgba(56,189,248,.28);
+    box-shadow:0 22px 55px rgba(0,0,0,.8);
+    animation:zxJaPop .2s ease;
+  }
+  @keyframes zxJaPop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .zx-ja-head{padding:14px 16px;background:rgba(30,41,59,.5);border-bottom:1px solid rgba(148,163,184,.14);display:flex;justify-content:space-between;align-items:center;}
+  .zx-ja-body{padding:14px 16px;max-height:54vh;overflow-y:auto;font-size:.8rem;color:#cbd5e1;line-height:1.5;}
+  .zx-ja-list{list-style:none;padding:0;margin:8px 0 10px;display:flex;flex-direction:column;gap:7px;}
+  .zx-ja-list li{padding:8px 10px;border-radius:10px;background:rgba(15,23,42,.75);border:1px solid rgba(148,163,184,.12);}
+  .zx-ja-list li strong{color:#f8fafc;}
+  .zx-ja-wa{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:9px 11px;border-radius:11px;margin-top:8px;
+    background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);
+  }
+  .zx-ja-foot{padding:13px 16px;border-top:1px solid rgba(148,163,184,.14);background:rgba(15,23,42,.75);}
+  .zx-ja-chk{display:flex;align-items:flex-start;gap:8px;font-size:.78rem;color:#e2e8f0;cursor:pointer;margin-bottom:11px;user-select:none;}
+  .zx-ja-chk input{width:16px;height:16px;margin-top:1px;accent-color:#38bdf8;flex-shrink:0;}
+</style>
+
+<!-- Mini Premium Match Join Agreement Modal -->
+<div id="zxJoinAgreeModal" class="zx-ja-bg" aria-hidden="true">
+  <div class="zx-ja-card">
+    <div class="zx-ja-head">
+      <div>
+        <div style="font-size:.66rem;letter-spacing:.08em;color:#38bdf8;font-weight:700;">🛡️ {{ site.brand_name or site.platform_name }} · MATCH POLICY</div>
+        <h3 style="margin:2px 0 0;font-size:.96rem;">Confirm &amp; Join Match</h3>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeJoinAgree()">✕</button>
+    </div>
+    <div class="zx-ja-body">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.25);margin-bottom:8px;">
+        <span style="color:#94a3b8;font-size:.76rem;">💳 Entry Fee</span>
+        <strong style="color:#38bdf8;font-size:.92rem;">₹{{ t.entry_fee }} (Wallet)</strong>
+      </div>
+      <ul class="zx-ja-list">
+        <li>⚡ <strong>Room ID &amp; Password:</strong> Match start howar 10 minute age app-e popup asbe. Time moto join na korle refund hobe na.</li>
+        <li>🚫 <strong>Fair Play Only:</strong> No hack, no teaming, no emulator. Wrong Game UID dile slot cancel hobe.</li>
+        <li>🏆 <strong>Match Complete — Claim Your Prize:</strong> Match shesh hole prize claim korte <strong>WhatsApp-e Result Photo (Screenshot)</strong> + <strong>Your Game UID</strong> + <strong>UPI ID / QR Code</strong> pathan.</li>
+        <li>💎 <strong>Instant Payout:</strong> Verification-er por apnar UPI / Wallet-e prize credit hoye jabe.</li>
+      </ul>
+      <div class="zx-ja-wa">
+        <div>
+          <div style="font-size:.68rem;color:#94a3b8;">💬 Official WhatsApp Support</div>
+          <div style="font-size:.84rem;font-weight:800;color:#34d399;">+19289142507</div>
+        </div>
+        <a href="https://wa.me/19289142507?text={{ ('Hello Support, I need help with match: ' ~ t.title)|urlencode }}" target="_blank" rel="noopener" class="btn btn-success btn-sm">WhatsApp</a>
+      </div>
+    </div>
+    <div class="zx-ja-foot">
+      <label class="zx-ja-chk">
+        <input type="checkbox" id="zxJoinAgreeCheck">
+        <span>✅ I agree to all match rules, ₹{{ t.entry_fee }} entry fee &amp; prize claim policy.</span>
+      </label>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeJoinAgree()">Cancel</button>
+        <button type="button" class="btn btn-primary" style="flex:1.4;" id="zxJoinAgreeBtn" disabled onclick="confirmJoinAfterAgree()">Agree &amp; Pay ₹{{ t.entry_fee }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll("[data-copy-el]").forEach(btn => {
+  btn.addEventListener("click", () => copyText(btn.dataset.copyEl, btn.dataset.label));
+});
+
+// Restore draft Game UID / Name if user returned from /login
+(function() {
+  const uidEl = document.getElementById("joinGameUid");
+  const nameEl = document.getElementById("joinGameName");
+  const jf = document.getElementById("joinForm");
+  if (!uidEl || !nameEl || !jf) return;
+  const kUid = "zx_draft_uid_" + jf.dataset.tid;
+  const kName = "zx_draft_name_" + jf.dataset.tid;
+  if (!uidEl.value && sessionStorage.getItem(kUid)) uidEl.value = sessionStorage.getItem(kUid);
+  if (!nameEl.value && sessionStorage.getItem(kName)) nameEl.value = sessionStorage.getItem(kName);
+})();
+
+const jf = document.getElementById("joinForm");
+if (jf) {
+  jf.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const tid = jf.dataset.tid;
+    const fee = jf.dataset.fee;
+    const isAuth = jf.dataset.auth === "1";
+    const game_uid = document.getElementById("joinGameUid").value.trim();
+    const game_name = document.getElementById("joinGameName").value.trim();
+
+    if (!game_uid || !game_name) {
+      showToast("Enter both Game UID and Game Name.", true);
+      return;
+    }
+
+    if (!isAuth) {
+      sessionStorage.setItem("zx_draft_uid_" + tid, game_uid);
+      sessionStorage.setItem("zx_draft_name_" + tid, game_name);
+      window.location.href = `/login?next=/tournament/${encodeURIComponent(tid)}`;
+      return;
+    }
+
+    const jb = document.getElementById("joinBtn");
+    jb.disabled = true;
+    try {
+      const res = await apiPost(`/api/tournament/${tid}/join`, { game_uid, game_name });
+      sessionStorage.removeItem("zx_draft_uid_" + tid);
+      sessionStorage.removeItem("zx_draft_name_" + tid);
+      enableAlertsAndVibrate(false);
+      showToast(res.message);
+      setTimeout(() => location.reload(), 850);
+    } catch (err) {
+      jb.disabled = false;
+      if (err.data && err.data.login_required) {
+        sessionStorage.setItem("zx_draft_uid_" + tid, game_uid);
+        sessionStorage.setItem("zx_draft_name_" + tid, game_name);
+        const loginHref = err.data.redirect || (`/login?next=/tournament/${encodeURIComponent(tid)}`);
+        openZxModal(`
+          <div class="meta-row">
+            <span class="badge">LOGIN REQUIRED</span>
+            <button type="button" class="icon-btn" onclick="closeZxModal(true)">✕</button>
+          </div>
+          <h3>Sign in to Join Match</h3>
+          <p class="muted" style="font-size:0.8rem;margin:6px 0 14px;">Please login or create an account before joining this tournament.</p>
+          <div style="display:flex;gap:8px;">
+            <a href="${escapeHtml(loginHref)}" class="btn btn-primary" style="flex:1;">Login</a>
+            <a href="/register?next=/tournament/${encodeURIComponent(tid)}" class="btn btn-outline" style="flex:1;">Register</a>
+          </div>
+        `);
+      } else if (err.data && err.data.payment_required) {
+        openZxModal(`
+          <div class="meta-row">
+            <span class="badge badge-live">PAYMENT REQUIRED</span>
+            <button type="button" class="icon-btn" onclick="closeZxModal(true)">✕</button>
+          </div>
+          <h3>Add ₹${escapeHtml(fee)} to Join</h3>
+          <p class="muted" style="font-size:0.8rem;margin:6px 0 14px;">${escapeHtml(err.message)}</p>
+          <div style="display:flex;gap:8px;">
+            <a href="/wallet" class="btn btn-primary" style="flex:1;">Go to Wallet</a>
+            <button type="button" class="btn btn-outline" onclick="closeZxModal(true)">Cancel</button>
+          </div>
+        `);
+      } else {
+        showToast(err.message, true);
+      }
+    }
+  });
+}
+
+// Live estimated kill prize calculator
+const cKills = document.getElementById("cKills");
+const estEl = document.getElementById("estKillPrize");
+if (cKills && estEl) {
+  const calc = () => {
+    const k = Math.max(0, parseInt(cKills.value || "0", 10) || 0);
+    const rate = parseInt(cKills.dataset.rate || "0", 10) || 0;
+    estEl.textContent = "₹" + (k * rate);
+  };
+  cKills.addEventListener("input", calc);
+  calc();
+}
+
+// Instant screenshot preview
+const cShot = document.getElementById("cShot");
+const ssPrev = document.getElementById("ssPreview");
+if (cShot && ssPrev) {
+  cShot.addEventListener("change", () => {
+    const f = cShot.files && cShot.files[0];
+    if (!f) { ssPrev.style.display = "none"; return; }
+    const reader = new FileReader();
+    reader.onload = (ev) => { ssPrev.src = ev.target.result; ssPrev.style.display = "block"; };
+    reader.readAsDataURL(f);
+  });
+}
+
+// Submit Claim Prize form
+const claimForm = document.getElementById("claimPrizeForm");
+if (claimForm) {
+  claimForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("claimSubmitBtn");
+    btn.disabled = true;
+    try {
+      const fd = new FormData(claimForm);
+      const res = await apiPostFormData("/api/tournament/{{ t.id }}/claim-prize", fd);
+      showToast(res.message);
+      setTimeout(() => location.reload(), 900);
+    } catch (err) {
+      btn.disabled = false;
+      showToast(err.message, true);
+    }
+  });
+}
+
+// Screenshot zoom lightbox
+document.querySelectorAll(".claim-zoom-btn").forEach(img => {
+  img.addEventListener("click", () => {
+    openZxModal(`
+      <div class="meta-row">
+        <span class="badge">SCREENSHOT</span>
+        <button type="button" class="icon-btn" onclick="closeZxModal(true)">✕</button>
+      </div>
+      <img src="${escapeHtml(img.dataset.src)}" class="lightbox-img" alt="Claim screenshot">
+    `);
+  });
+});
+
+// Match Join Agreement Popup Interceptor
+(function() {
+  const jf = document.getElementById("joinForm");
+  const modal = document.getElementById("zxJoinAgreeModal");
+  const chk = document.getElementById("zxJoinAgreeCheck");
+  const btn = document.getElementById("zxJoinAgreeBtn");
+  if (!jf || !modal || !chk || !btn) return;
+
+  let agreedOnce = false;
+  chk.addEventListener("change", () => { btn.disabled = !chk.checked; });
+
+  window.closeJoinAgree = function() {
+    modal.classList.remove("open");
+  };
+
+  window.confirmJoinAfterAgree = function() {
+    agreedOnce = true;
+    modal.classList.remove("open");
+    jf.requestSubmit ? jf.requestSubmit() : jf.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+  };
+
+  jf.addEventListener("submit", function(e) {
+    if (agreedOnce) {
+      agreedOnce = false;
+      return;
+    }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    chk.checked = false;
+    btn.disabled = true;
+    modal.classList.add("open");
+  }, true);
+})();
+
+</script>
+{% endblock %}

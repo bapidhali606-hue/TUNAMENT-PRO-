@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ site.platform_name }}{% endblock %}
+{% block content %}
+<div class="card anim-in" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+  <div>
+    <h3>{{ current_user.full_name }}</h3>
+    <p class="section-sub">{{ current_user.game_name }} · UID {{ current_user.game_uid }}</p>
+  </div>
+  <div style="display:flex;gap:7px;">
+    <a href="/wallet" class="btn btn-primary btn-sm num">₹{{ wallet.balance if wallet else 0 }} · Add</a>
+    <a href="/tournaments?status=Completed" class="btn btn-outline btn-sm">Claim Prize</a>
+  </div>
+</div>
+
+{% if stats %}
+<div class="grid grid-4 anim-in delay-1">
+  <div class="card stat-card"><div class="stat-val num">{{ stats.matches }}</div><div class="stat-lbl">My Matches</div></div>
+  <div class="card stat-card"><div class="stat-val num">{{ stats.completed }}</div><div class="stat-lbl">Completed</div></div>
+  <div class="card stat-card"><div class="stat-val text-warning num">{{ stats.kills }}</div><div class="stat-lbl">My Kills</div></div>
+  <div class="card stat-card"><div class="stat-val accent num">₹{{ stats.prizes }}</div><div class="stat-lbl">Prize Won</div></div>
+</div>
+{% endif %}
+
+<div class="grid grid-4 anim-in delay-1">
+  <a href="/tournaments?game=Free+Fire" class="card hover-lift stat-card"><div class="stat-val" style="font-size:1.05rem;">Free Fire</div><div class="stat-lbl">Matches</div></a>
+  <a href="/tournaments?game=Call+of+Duty" class="card hover-lift stat-card"><div class="stat-val" style="font-size:1.05rem;">CODM</div><div class="stat-lbl">Matches</div></a>
+  <a href="/tasks" class="card hover-lift stat-card"><div class="stat-val accent">Tasks</div><div class="stat-lbl">Earn ₹</div></a>
+  <a href="/wallet" class="card hover-lift stat-card"><div class="stat-val num">₹{{ wallet.balance if wallet else 0 }}</div><div class="stat-lbl">Wallet</div></a>
+</div>
+
+<h2 class="section-title">Upcoming Matches</h2>
+<div class="grid grid-3 anim-in delay-2">
+  {% for t in upcoming %}
+  {% set raw_pct = ((t.joined_count / t.total_slots) * 100)|round|int if t.total_slots > 0 else 0 %}
+  {% set pct = 100 if raw_pct > 100 else raw_pct %}
+  <div class="card hover-lift">
+    <div class="meta-row">
+      <span class="badge">{{ t.game }} · {{ t.mode }}</span>
+      <span class="countdown-badge" data-countdown="{{ t.start_datetime }}">--</span>
+    </div>
+    <h3>{{ t.title }}</h3>
+    <div class="prize-row">
+      <span>Entry ₹{{ t.entry_fee }}</span>
+      <span class="kill-chip">Kill ₹{{ t.per_kill_reward }}</span>
+      <span class="text-success">Prize ₹{{ t.prize_pool }}</span>
+    </div>
+    <div class="progress"><div class="progress-bar" style="width:{{ pct }}%;"></div></div>
+    <a href="/tournament/{{ t.id }}" class="btn btn-primary btn-sm btn-block">Join · {{ t.joined_count }}/{{ t.total_slots }}</a>
+  </div>
+  {% else %}
+  <div class="card"><p class="muted">No active tournaments right now.</p></div>
+  {% endfor %}
+</div>
+
+{% if my_joins or notifs %}
+<div class="grid grid-2 anim-in delay-2">
+  <div class="card">
+    <h3 style="margin-bottom:6px;">My Joined Matches</h3>
+    {% for j in my_joins %}
+    <div style="padding:7px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <div>
+        <strong style="font-size:0.82rem;">{{ j.tournament.title }}</strong>
+        <div class="subtle" style="font-size:0.72rem;">{{ j.tournament.status }} · {{ j.tournament.start_datetime }}</div>
+      </div>
+      <a href="/tournament/{{ j.tournament_id }}" class="btn {{ 'btn-success' if j.tournament.status == 'Completed' else 'btn-outline' }} btn-sm">{{ 'Claim' if j.tournament.status == 'Completed' else 'Open' }}</a>
+    </div>
+    {% else %}
+    <p class="muted" style="font-size:0.8rem;">You have not joined any match yet.</p>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <h3 style="margin-bottom:6px;">Notifications</h3>
+    {% for n in notifs %}
+    <div style="padding:7px 0;border-bottom:1px solid var(--border);">
+      <strong style="font-size:0.8rem;">{{ n.title }}</strong>
+      <p class="muted" style="font-size:0.75rem;">{{ n.message }}</p>
+    </div>
+    {% else %}
+    <p class="muted" style="font-size:0.8rem;">No recent notifications.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <a href="{{ site.whatsapp_url }}" target="_blank" rel="noopener" class="card hover-lift" style="border-left:3px solid var(--success);">
+    <strong style="font-size:0.85rem;">WhatsApp Community</strong>
+    <p class="section-sub">Match alerts &amp; instant updates</p>
+  </a>
+  <a href="{{ site.telegram_url }}" target="_blank" rel="noopener" class="card hover-lift" style="border-left:3px solid var(--accent);">
+    <strong style="font-size:0.85rem;">Telegram Channel</strong>
+    <p class="section-sub">Official @Zx_OM_FF_07 channel</p>
+  </a>
+</div>
+{% endblock %}

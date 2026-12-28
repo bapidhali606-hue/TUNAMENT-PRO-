@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Support — {{ site.platform_name }}{% endblock %}
+{% block content %}
+<h2 class="section-title" style="margin-top:2px;">Support</h2>
+<div class="grid grid-2 anim-in">
+  <div class="card">
+    <h3 style="margin-bottom:10px;">New Ticket</h3>
+    <form id="tkForm">
+      <label>Subject</label><input class="input" name="subject" required minlength="3" placeholder="Brief summary">
+      <label>Message</label><textarea name="message" rows="4" required minlength="5" placeholder="Describe your issue..."></textarea>
+      <button class="btn btn-primary btn-block">Submit Ticket</button>
+    </form>
+    <div class="divider"></div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;">
+      <a href="{{ site.telegram_url }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Telegram</a>
+      <a href="{{ site.whatsapp_url }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">WhatsApp</a>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="margin-bottom:8px;">Your Tickets</h3>
+    {% for tk in tickets %}
+    <div style="padding:8px 0;border-bottom:1px solid var(--border);">
+      <div class="meta-row" style="margin-bottom:2px;">
+        <strong style="font-size:0.82rem;">{{ tk.subject }}</strong>
+        <span class="badge {{ 'badge-ok' if tk.status == 'answered' else ('badge-warn' if tk.status == 'open' else '') }}">{{ tk.status }}</span>
+      </div>
+      <p class="muted" style="font-size:0.78rem;">{{ tk.message }}</p>
+      {% for r in tk.replies %}
+        <p class="text-success" style="font-size:0.76rem;margin-top:4px;">Admin: {{ r.message }}</p>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted" style="font-size:0.8rem;">No support tickets yet.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("tkForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const res = await apiPost("/api/support/create", Object.fromEntries(new FormData(e.target).entries()));
+    showToast(res.message);
+    setTimeout(() => location.reload(), 750);
+  } catch (err) { showToast(err.message, true); }
+});
+</script>
+{% endblock %}

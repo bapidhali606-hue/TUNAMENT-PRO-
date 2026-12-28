@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Add Balance — {{ site.platform_name }}{% endblock %}
+{% block content %}
+<div class="card cyber-card anim-in" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+  <div>
+    <span class="badge badge-ok">🪙 FREE REWARD COINS</span>
+    <h2 style="margin-top:5px;">Add Balance</h2>
+    <p class="section-sub">Claim free reward coins below. Exchange coins to ₹ anytime in Account.</p>
+  </div>
+  <div style="text-align:right;">
+    <div class="stat-val accent num" id="addBalCurrent">₹{{ wallet.balance if wallet else 0 }}</div>
+    <a href="/wallet" class="btn btn-outline btn-sm" style="margin-top:4px;">View Wallet</a>
+  </div>
+</div>
+<div id="claimBanner" class="card" style="display:none;border-color:rgba(16,185,129,0.5);"></div>
+{% if site.free_rewards_enabled != '0' %}
+<div class="card anim-in delay-1" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+  <div>
+    <h3>Daily Free Check-In</h3>
+    <p class="section-sub">Claim +{{ daily_pts }} free reward coins once every 24 hours.</p>
+  </div>
+  <button type="button" class="btn btn-success" id="dailyCheckinBtn" onclick="claimDailyReward()" {{ 'disabled' if checked_in else '' }}>
+    {{ 'Claimed Today' if checked_in else ('🪙 Claim +' ~ daily_pts ~ ' Coins') if site.daily_checkin_currency != 'inr' else ('Claim +₹' ~ daily_pts) }}
+  </button>
+</div>
+{% endif %}
+<h2 class="section-title">Available Free Reward Offers</h2>
+<div class="grid grid-3 anim-in delay-2">
+  {% for r in rewards %}
+  {% set already = r.id in claimed_reward_ids %}
+  <div class="card cyber-card hover-lift">
+    <div class="meta-row">
+      <span class="badge">{{ r.reward_type|upper }}</span>
+      <span class="badge badge-ok num">🪙 +{{ r.amount }} Coins</span>
+    </div>
+    <h3>{{ r.title }}</h3>
+    <p class="section-sub" style="margin:4px 0 12px;">One-time free reward claim credited straight to your Coin Wallet.</p>
+    <button type="button" class="btn btn-primary btn-block claim-offer-btn" data-id="{{ r.id }}" {{ 'disabled' if already else '' }}>
+      {{ 'Already Claimed' if already else 'Claim Free Reward' }}
+    </button>
+  </div>
+  {% else %}
+  <div class="card"><p class="muted">No extra free reward offers right now.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function showClaimSuccess(msg, newBalance) {
+  const balEl = document.getElementById("addBalCurrent");
+  if (balEl && typeof newBalance === "number") balEl.textContent = "₹" + newBalance;
+  const banner = document.getElementById("claimBanner");
+  if (banner) {
+    banner.style.display = "block";
+    banner.innerHTML = `<strong class="text-success">✓ ${escapeHtml(msg)}</strong> <span class="subtle" style="margin-left:8px;">Balance: <strong>₹${escapeHtml(newBalance)}</strong></span>`;
+  }
+  showToast(msg);
+}
+async function claimDailyReward() {
+  const btn = document.getElementById("dailyCheckinBtn");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await apiPost("/api/wallet/checkin", {});
+    showClaimSuccess(res.message, res.balance);
+    if (btn) btn.textContent = "Claimed Today";
+  } catch (err) {
+    if (btn && !err.message.toLowerCase().includes("already")) btn.disabled = false;
+    showToast(err.message, true);
+  }
+}
+document.querySelectorAll(".claim-offer-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    const id = btn.dataset.id;
+    btn.disabled = true;
+    try {
+      const res = await apiPost(`/api/rewards/${encodeURIComponent(id)}/claim`, {});
+      showClaimSuccess(res.message, res.balance);
+      btn.textContent = "Already Claimed";
+    } catch (err) {
+      if (!err.message.toLowerCase().includes("already")) btn.disabled = false;
+      showToast(err.message, true);
+    }
+  });
+});
+</script>
+{% endblock %}

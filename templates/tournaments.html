@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Matches — {{ site.platform_name }}{% endblock %}
+{% block content %}
+<style>
+  .zx-tcard{overflow:hidden;padding:0 !important;}
+  .zx-tbanner{position:relative;width:100%;height:165px;overflow:hidden;background:#0b1220;border-bottom:1px solid rgba(56,189,248,.18);}
+  .zx-tbanner img{width:100%;height:100%;object-fit:cover;display:block;}
+  .zx-tbanner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,10,16,.42) 0%,rgba(7,10,16,0) 45%,rgba(7,10,16,.72) 100%);pointer-events:none;}
+  .zx-tbanner-top{position:absolute;top:10px;left:10px;right:10px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .zx-tbody{padding:14px;}
+</style>
+
+<h2 class="section-title" style="margin-top:2px;">Tournaments</h2>
+<form method="GET" class="card grid grid-4" style="align-items:end;">
+  <div><label>Search</label><input class="input" name="q" value="{{ q }}" placeholder="Match name" style="margin:0;"></div>
+  <div><label>Game</label><select name="game" style="margin:0;"><option value="">All Games</option><option value="Free Fire" {{ 'selected' if game=='Free Fire' else '' }}>Free Fire</option><option value="Call of Duty" {{ 'selected' if game=='Call of Duty' else '' }}>Call of Duty</option></select></div>
+  <div><label>Status</label><select name="status" style="margin:0;"><option value="">All Status</option><option value="Active" {{ 'selected' if status=='Active' else '' }}>Active</option><option value="Live" {{ 'selected' if status=='Live' else '' }}>Live</option><option value="Completed" {{ 'selected' if status=='Completed' else '' }}>Completed (Claim Prize)</option></select></div>
+  <div><button class="btn btn-primary btn-block">Filter</button></div>
+</form>
+
+<div class="grid grid-3 anim-in">
+  {% for t in tournaments %}
+  {% set raw_pct = ((t.joined_count / t.total_slots) * 100)|round|int if t.total_slots > 0 else 0 %}
+  {% set pct = 100 if raw_pct > 100 else raw_pct %}
+  <div class="card hover-lift zx-tcard">
+    {% if t.banner_url %}
+    <div class="zx-tbanner">
+      <img src="{{ t.banner_url }}" alt="{{ t.title }}">
+      <div class="zx-tbanner-top">
+        <span class="badge {{ 'badge-live' if t.status == 'Live' else ('badge-ok' if t.status == 'Active' else 'badge-warn') }}">{{ t.status }}</span>
+        <span class="countdown-badge" data-countdown="{{ t.start_datetime }}">--</span>
+      </div>
+    </div>
+    {% endif %}
+    <div class="zx-tbody">
+      {% if not t.banner_url %}
+      <div class="meta-row">
+        <span class="badge {{ 'badge-live' if t.status == 'Live' else ('badge-ok' if t.status == 'Active' else 'badge-warn') }}">{{ t.status }}</span>
+        <span class="countdown-badge" data-countdown="{{ t.start_datetime }}">--</span>
+      </div>
+      {% endif %}
+      <h3 style="margin-top:2px;">{{ t.title }}</h3>
+      <p class="section-sub" style="margin-top:3px;">{{ t.game }} · {{ t.mode }} · {{ t.map_name }}</p>
+      <div class="prize-row">
+        <span>Entry ₹{{ t.entry_fee }}</span>
+        <span class="kill-chip">Kill ₹{{ t.per_kill_reward }}</span>
+        <span class="text-success">Prize ₹{{ t.prize_pool }}</span>
+      </div>
+      <div class="progress"><div class="progress-bar" style="width:{{ pct }}%;"></div></div>
+      <a href="/tournament/{{ t.id }}" class="btn {{ 'btn-success' if t.status == 'Completed' else 'btn-primary' }} btn-sm btn-block">
+        {% if t.status == 'Completed' %}Results &amp; Claim Prize{% else %}View · {{ t.joined_count }}/{{ t.total_slots }}{% endif %}
+      </a>
+    </div>
+  </div>
+  {% else %}
+  <div class="card"><p class="muted">No tournaments match your filter.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

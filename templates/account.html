@@ -1,0 +1,710 @@
+{% extends "base.html" %}
+{% block title %}Account — {{ site.site_name or 'ZX OM FF' }}<!-- ZX_ACCT_EXTRA_BTNS_START -->
+<style id="zxAcctBtnStyles">
+  .zx-btn-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px;}
+  .zx-pill-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    padding:11px 12px;border-radius:13px;font-weight:800;font-size:.82rem;
+    text-decoration:none;cursor:pointer;border:1px solid rgba(0,212,255,.35);
+    background:rgba(15,23,42,.88);color:#f8fafc;
+    box-shadow:0 0 12px rgba(0,212,255,.14);transition:.18s ease;
+  }
+  body:not(.dark):not([data-theme="dark"]) .zx-pill-btn{
+    background:#ffffff;color:#0f172a;border-color:rgba(0,212,255,.42);
+    box-shadow:0 4px 14px rgba(15,23,42,.06),0 0 10px rgba(0,212,255,.16);
+  }
+  .zx-pill-btn.neon{
+    background:linear-gradient(135deg,#00e676,#00d4ff);color:#03120b;border-color:rgba(0,230,118,.6);
+    box-shadow:0 0 16px rgba(0,230,118,.32);
+  }
+  .zx-pill-btn.danger{
+    border-color:rgba(239,68,68,.45);color:#ef4444;
+    box-shadow:0 0 12px rgba(239,68,68,.16);
+  }
+  .zx-action-list{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+  .zx-act-row{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:12px 14px;border-radius:14px;text-decoration:none;color:inherit;
+    background:rgba(15,23,42,.86);border:1px solid rgba(0,230,118,.24);
+    box-shadow:0 0 12px rgba(0,230,118,.08);font-weight:700;font-size:.86rem;
+    cursor:pointer;width:100%;text-align:left;
+  }
+  body:not(.dark):not([data-theme="dark"]) .zx-act-row{
+    background:#ffffff;color:#0f172a;border-color:rgba(0,212,255,.35);
+    box-shadow:0 4px 14px rgba(15,23,42,.05),0 0 10px rgba(0,212,255,.14);
+  }
+  .zx-act-left{display:flex;align-items:center;gap:10px;}
+  .zx-act-ico{
+    width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;
+    background:rgba(0,212,255,.14);color:#00d4ff;flex-shrink:0;
+  }
+  .zx-act-chip{
+    padding:5px 11px;border-radius:999px;font-size:.72rem;font-weight:800;
+    background:rgba(0,230,118,.16);color:#00e676;border:1px solid rgba(0,230,118,.38);
+  }
+</style>
+
+<div class="zx-btn-grid">
+  <button type="button" class="zx-pill-btn neon" onclick="zxTriggerPhotoUpload()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    <span>Change Photo</span>
+  </button>
+  <button type="button" class="zx-pill-btn" onclick="openProfileModal()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>Edit Profile</span>
+  </button>
+  <a class="zx-pill-btn" href="/wallet">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>
+    <span>Wallet & Coins</span>
+  </a>
+  <button type="button" class="zx-pill-btn" onclick="openPassModal()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    <span>Password</span>
+  </button>
+</div>
+
+<div class="zx-action-list">
+  <button type="button" class="zx-act-row" onclick="cycleBgTheme()">
+    <span class="zx-act-left">
+      <span class="zx-act-ico">BG</span>
+      <span>Change Background</span>
+    </span>
+    <span class="zx-act-chip" id="zxBgChip">Neon</span>
+  </button>
+  <button type="button" class="zx-act-row" onclick="zxResetWizard()">
+    <span class="zx-act-left">
+      <span class="zx-act-ico">4S</span>
+      <span>Replay 4-Step Setup</span>
+    </span>
+    <span class="zx-act-chip">Open</span>
+  </button>
+  <a class="zx-act-row" href="/matches">
+    <span class="zx-act-left">
+      <span class="zx-act-ico">M</span>
+      <span>My Joined Matches</span>
+    </span>
+    <span>›</span>
+  </a>
+  <a class="zx-act-row" href="/leaderboard">
+    <span class="zx-act-left">
+      <span class="zx-act-ico">R</span>
+      <span>Leaderboard & Ranks</span>
+    </span>
+    <span>›</span>
+  </a>
+  <a class="zx-act-row" href="{{ site.telegram_link or 'https://t.me/Zx_OM_FF_07' }}" target="_blank" rel="noopener">
+    <span class="zx-act-left">
+      <span class="zx-act-ico">TG</span>
+      <span>Telegram Support</span>
+    </span>
+    <span>›</span>
+  </a>
+</div>
+
+<input type="file" id="zxAvatarFile" accept="image/*" style="display:none;" onchange="zxPreviewAvatar(this)">
+<script>
+  function zxTriggerPhotoUpload(){ document.getElementById("zxAvatarFile")?.click(); }
+  function zxPreviewAvatar(inp){
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      localStorage.setItem("zx_custom_avatar_v1", rd.result);
+      const box = document.getElementById("zxAvatarBox");
+      if (box) box.innerHTML = `<img src="${rd.result}" alt="avatar">`;
+    };
+    rd.readAsDataURL(f);
+  }
+  function zxResetWizard(){
+    Object.keys(localStorage).filter(k => k.startsWith("zx_welcome_") || k === "zx_om_ff_onboard_v1").forEach(k => localStorage.removeItem(k));
+    if (window.zxOpenOnboard) window.zxOpenOnboard();
+    else location.href = "/";
+  }
+  (function(){
+    const saved = localStorage.getItem("zx_custom_avatar_v1");
+    const box = document.getElementById("zxAvatarBox");
+    if (saved && box) box.innerHTML = `<img src="${saved}" alt="avatar">`;
+    const lbl = document.getElementById("zxBgLabel")?.textContent;
+    const chip = document.getElementById("zxBgChip");
+    if (lbl && chip) chip.textContent = lbl.split(" ")[0];
+  })();
+</script>
+<!-- ZX_ACCT_EXTRA_BTNS_END -->
+
+<!-- ZX_ACCT_MENU_FULL_START -->
+<style id="zxAcctFullMenuCss">
+  .zx-full-wrap{display:flex;flex-direction:column;gap:10px;margin:14px 0 18px;}
+  .zx-pref-card{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    width:100%;padding:13px 14px;border-radius:16px;text-align:left;cursor:pointer;
+    background:#ffffff;color:#0f172a;border:1px solid rgba(0,212,255,.35);
+    box-shadow:0 4px 16px rgba(15,23,42,.06),0 0 10px rgba(0,212,255,.14);
+  }
+  body.dark .zx-pref-card, body[data-theme="dark"] .zx-pref-card{
+    background:rgba(15,23,42,.9);color:#f8fafc;border-color:rgba(0,230,118,.28);
+    box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 12px rgba(0,230,118,.12);
+  }
+  .zx-pref-left{display:flex;align-items:center;gap:11px;}
+  .zx-pref-ico{
+    width:36px;height:36px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;
+    background:rgba(0,212,255,.14);color:#0284c7;flex-shrink:0;
+  }
+  body.dark .zx-pref-ico, body[data-theme="dark"] .zx-pref-ico{
+    background:rgba(0,230,118,.14);color:#00e676;
+  }
+  .zx-pref-title{font-size:.82rem;font-weight:900;letter-spacing:.03em;text-transform:uppercase;}
+  .zx-pref-sub{font-size:.76rem;opacity:.72;margin-top:2px;}
+
+  .zx-list-card{
+    border-radius:18px;overflow:hidden;background:#ffffff;color:#0f172a;
+    border:1px solid rgba(0,212,255,.35);
+    box-shadow:0 4px 16px rgba(15,23,42,.06),0 0 10px rgba(0,212,255,.14);
+  }
+  body.dark .zx-list-card, body[data-theme="dark"] .zx-list-card{
+    background:rgba(15,23,42,.9);color:#f8fafc;border-color:rgba(0,230,118,.28);
+    box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 12px rgba(0,230,118,.12);
+  }
+  .zx-nav-row{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    width:100%;padding:13px 14px;border:0;border-bottom:1px solid rgba(148,163,184,.16);
+    background:transparent;color:inherit;text-decoration:none;font-size:.9rem;font-weight:700;
+    cursor:pointer;text-align:left;
+  }
+  .zx-nav-row:last-child{border-bottom:0;}
+  .zx-nav-row.vip-row{
+    background:linear-gradient(90deg,rgba(245,158,11,.14),rgba(239,68,68,.10));
+    color:#d97706;
+  }
+  body.dark .zx-nav-row.vip-row, body[data-theme="dark"] .zx-nav-row.vip-row{color:#fbbf24;}
+  .zx-nav-left{display:flex;align-items:center;gap:11px;}
+  .zx-nav-ico{
+    width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;
+    background:rgba(56,189,248,.12);color:#0284c7;flex-shrink:0;
+  }
+  body.dark .zx-nav-ico, body[data-theme="dark"] .zx-nav-ico{color:#38bdf8;}
+  .zx-chev{opacity:.55;font-size:1.15rem;line-height:1;}
+
+  .zx-switch{position:relative;display:inline-block;width:48px;height:26px;flex-shrink:0;}
+  .zx-switch input{opacity:0;width:0;height:0;}
+  .zx-slider{position:absolute;inset:0;background:#cbd5e1;border-radius:999px;transition:.2s;cursor:pointer;}
+  .zx-slider:before{content:"";position:absolute;height:20px;width:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s;}
+  .zx-switch input:checked + .zx-slider{background:linear-gradient(135deg,#00e676,#0ea5e9);}
+  .zx-switch input:checked + .zx-slider:before{transform:translateX(22px);}
+
+  .zx-logout-full{
+    width:100%;padding:13px 16px;border-radius:15px;text-decoration:none;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    font-weight:800;font-size:.92rem;color:#ef4444;
+    background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.42);
+    box-shadow:0 0 14px rgba(239,68,68,.14);
+  }
+
+  .zx-acc-modal{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.78);backdrop-filter:blur(6px);}
+  .zx-acc-modal.open{display:flex;}
+  .zx-acc-box{width:100%;max-width:360px;border-radius:18px;padding:18px;background:#0f172a;color:#f8fafc;border:1px solid rgba(0,212,255,.45);}
+  .zx-acc-box input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:#020617;color:#fff;margin:7px 0 12px;}
+</style>
+
+<div class="zx-full-wrap">
+  <button type="button" class="zx-pref-card" onclick="zxOpenPassModal()">
+    <span class="zx-pref-left">
+      <span class="zx-pref-ico">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </span>
+      <span>
+        <div class="zx-pref-title">CHANGE PASSWORD</div>
+        <div class="zx-pref-sub">Update your account password</div>
+      </span>
+    </span>
+    <span class="zx-chev">›</span>
+  </button>
+
+  <div class="zx-pref-card">
+    <span class="zx-pref-left">
+      <span class="zx-pref-ico">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </span>
+      <span>
+        <div class="zx-pref-title">NOTIFICATIONS</div>
+        <div class="zx-pref-sub" id="zxNotifSubText">You will receive updates</div>
+      </span>
+    </span>
+    <label class="zx-switch">
+      <input type="checkbox" id="zxFullNotifSwitch" onchange="zxToggleNotifPref(this)">
+      <span class="zx-slider"></span>
+    </label>
+  </div>
+
+  <div class="zx-list-card">
+    <a class="zx-nav-row" href="/matches">
+      <span class="zx-nav-left"><span class="zx-nav-ico">🎮</span><span>My Joined Matches</span></span>
+      <span class="zx-chev">›</span>
+    </a>
+    <a class="zx-nav-row" href="/matches?tab=results">
+      <span class="zx-nav-left"><span class="zx-nav-ico">🏆</span><span>My Results</span></span>
+      <span class="zx-chev">›</span>
+    </a>
+    <button type="button" class="zx-nav-row" onclick="zxInfoModal('Achievements', 'Unlocked milestones, headshot streaks & tournament badges will appear here.')">
+      <span class="zx-nav-left"><span class="zx-nav-ico">🎖️</span><span>Achievements</span></span>
+      <span class="zx-chev">›</span>
+    </button>
+    <a class="zx-nav-row" href="/wallet">
+      <span class="zx-nav-left"><span class="zx-nav-ico">💳</span><span>Wallet</span></span>
+      <span class="zx-chev">›</span>
+    </a>
+    <button type="button" class="zx-nav-row vip-row" onclick="zxInfoModal('VIP Membership', 'Priority Room ID access, bonus coin multipliers & VIP squad perks.')">
+      <span class="zx-nav-left"><span class="zx-nav-ico">👑</span><span>VIP Membership</span></span>
+      <span class="zx-chev">›</span>
+    </button>
+    <a class="zx-nav-row" href="/leaderboard">
+      <span class="zx-nav-left"><span class="zx-nav-ico">📊</span><span>Leaderboard</span></span>
+      <span class="zx-chev">›</span>
+    </a>
+    <a class="zx-nav-row" href="{{ site.telegram_link or 'https://t.me/Zx_OM_FF_07' }}" target="_blank" rel="noopener">
+      <span class="zx-nav-left"><span class="zx-nav-ico">🎧</span><span>Help &amp; Support</span></span>
+      <span class="zx-chev">›</span>
+    </a>
+    <a class="zx-nav-row" href="{{ site.whatsapp_link or 'https://wa.me/19289142507' }}" target="_blank" rel="noopener">
+      <span class="zx-nav-left"><span class="zx-nav-ico">🎫</span><span>Support Ticket</span></span>
+      <span class="zx-chev">›</span>
+    </a>
+    <button type="button" class="zx-nav-row" onclick="zxOpenSettingsModal()">
+      <span class="zx-nav-left"><span class="zx-nav-ico">⚙️</span><span>Settings</span></span>
+      <span class="zx-chev">›</span>
+    </button>
+    <button type="button" class="zx-nav-row" onclick="zxInfoModal('Privacy Policy', 'Your IGN, UID, and session data are used only for match verification and payouts.')">
+      <span class="zx-nav-left"><span class="zx-nav-ico">🛡️</span><span>Privacy Policy</span></span>
+      <span class="zx-chev">›</span>
+    </button>
+    <button type="button" class="zx-nav-row" onclick="zxInfoModal('Terms & Conditions', 'Fair play rules apply to all BR/CS tournaments. Exploits or fake claims result in bans.')">
+      <span class="zx-nav-left"><span class="zx-nav-ico">📄</span><span>Terms &amp; Conditions</span></span>
+      <span class="zx-chev">›</span>
+    </button>
+    <button type="button" class="zx-nav-row" onclick="zxInfoModal('About Us', 'ZX OM FF — Esports tournament & room alert platform.')">
+      <span class="zx-nav-left"><span class="zx-nav-ico">ⓘ</span><span>About Us</span></span>
+      <span class="zx-chev">›</span>
+    </button>
+    <a class="zx-nav-row" href="{{ site.telegram_link or 'https://t.me/Zx_OM_FF_07' }}" target="_blank" rel="noopener">
+      <span class="zx-nav-left"><span class="zx-nav-ico">📞</span><span>Contact Support</span></span>
+      <span class="zx-chev">›</span>
+    </a>
+  </div>
+
+  <a class="zx-logout-full" href="/logout">
+    <span>↪</span>
+    <span>Logout</span>
+  </a>
+</div>
+
+<div class="zx-acc-modal" id="zxPassModalFull">
+  <div class="zx-acc-box">
+    <h3 style="margin:0 0 8px;">Change Password</h3>
+    <form method="post" action="/account/password">
+      <label style="font-size:.8rem;">Current Password</label>
+      <input type="password" name="old_password" required>
+      <label style="font-size:.8rem;">New Password</label>
+      <input type="password" name="new_password" required>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="btn btn-primary" style="flex:1;">Update</button>
+        <button type="button" class="btn btn-outline" style="flex:1;" onclick="zxCloseAccModals()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="zx-acc-modal" id="zxInfoModalFull">
+  <div class="zx-acc-box">
+    <h3 id="zxInfoTitle" style="margin:0 0 8px;"></h3>
+    <p id="zxInfoBody" style="margin:0 0 14px;font-size:.86rem;color:#cbd5e1;line-height:1.5;"></p>
+    <button type="button" class="btn btn-primary btn-block" onclick="zxCloseAccModals()">Close</button>
+  </div>
+</div>
+
+<script>
+  function zxCloseAccModals(){
+    document.querySelectorAll(".zx-acc-modal").forEach(m => m.classList.remove("open"));
+  }
+  function zxOpenPassModal(){
+    if (typeof openPassModal === "function") return openPassModal();
+    zxCloseAccModals();
+    document.getElementById("zxPassModalFull")?.classList.add("open");
+  }
+  function zxInfoModal(title, body){
+    zxCloseAccModals();
+    const tEl = document.getElementById("zxInfoTitle");
+    const bEl = document.getElementById("zxInfoBody");
+    if (tEl) tEl.textContent = title;
+    if (bEl) bEl.textContent = body;
+    document.getElementById("zxInfoModalFull")?.classList.add("open");
+  }
+  function zxOpenSettingsModal(){
+    if (typeof openProfileModal === "function") return openProfileModal();
+    zxInfoModal("Settings", "Use Theme toggle for Dark/Light mode or Change Password above.");
+  }
+  async function zxToggleNotifPref(cb){
+    const sub = document.getElementById("zxNotifSubText");
+    localStorage.setItem("zx_notif_pref_v1", cb.checked ? "1" : "0");
+    if (cb.checked && "Notification" in window && Notification.permission === "default") {
+      const p = await Notification.requestPermission();
+      cb.checked = (p === "granted");
+    }
+    if (sub) sub.textContent = cb.checked ? "You will receive updates" : "Updates muted locally";
+  }
+  (function(){
+    const cb = document.getElementById("zxFullNotifSwitch");
+    const sub = document.getElementById("zxNotifSubText");
+    if (!cb) return;
+    const saved = localStorage.getItem("zx_notif_pref_v1");
+    const granted = ("Notification" in window && Notification.permission === "granted");
+    cb.checked = saved ? (saved === "1") : granted;
+    if (sub) sub.textContent = cb.checked ? "You will receive updates" : "Updates muted locally";
+  })();
+</script>
+<!-- ZX_ACCT_MENU_FULL_END -->
+<!-- ZX_PROFILE_FULL_MENU_START -->
+<style id="zxProfileFullMenuCss">
+  .zx-pm-wrap{display:flex;flex-direction:column;gap:10px;margin:14px 0 96px;}
+  .zx-pm-card{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    width:100%;padding:13px 14px;border-radius:16px;text-align:left;cursor:pointer;
+    background:#ffffff;color:#0f172a;border:1px solid rgba(0,212,255,.35);
+    box-shadow:0 4px 16px rgba(15,23,42,.06),0 0 10px rgba(0,212,255,.14);
+  }
+  body.dark .zx-pm-card, body[data-theme="dark"] .zx-pm-card{
+    background:rgba(15,23,42,.92);color:#f8fafc;border-color:rgba(0,230,118,.28);
+  }
+  .zx-pm-left{display:flex;align-items:center;gap:11px;}
+  .zx-pm-ico{
+    width:36px;height:36px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;
+    background:rgba(0,212,255,.14);color:#0284c7;flex-shrink:0;font-size:1rem;
+  }
+  body.dark .zx-pm-ico, body[data-theme="dark"] .zx-pm-ico{background:rgba(0,230,118,.14);color:#00e676;}
+  .zx-pm-title{font-size:.82rem;font-weight:900;letter-spacing:.03em;text-transform:uppercase;}
+  .zx-pm-sub{font-size:.76rem;opacity:.75;margin-top:2px;}
+
+  .zx-pm-list{
+    border-radius:18px;overflow:hidden;background:#ffffff;color:#0f172a;
+    border:1px solid rgba(0,212,255,.35);
+    box-shadow:0 4px 16px rgba(15,23,42,.06),0 0 10px rgba(0,212,255,.14);
+  }
+  body.dark .zx-pm-list, body[data-theme="dark"] .zx-pm-list{
+    background:rgba(15,23,42,.92);color:#f8fafc;border-color:rgba(0,230,118,.28);
+  }
+  .zx-pm-row{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    width:100%;padding:13px 14px;border:0;border-bottom:1px solid rgba(148,163,184,.16);
+    background:transparent;color:inherit;text-decoration:none;font-size:.9rem;font-weight:700;
+    cursor:pointer;text-align:left;
+  }
+  .zx-pm-row:last-child{border-bottom:0;}
+  .zx-pm-row.vip{background:linear-gradient(90deg,rgba(245,158,11,.14),rgba(239,68,68,.10));color:#d97706;}
+  body.dark .zx-pm-row.vip, body[data-theme="dark"] .zx-pm-row.vip{color:#fbbf24;}
+  .zx-pm-chev{opacity:.55;font-size:1.15rem;line-height:1;}
+
+  .zx-sw{position:relative;display:inline-block;width:48px;height:26px;flex-shrink:0;}
+  .zx-sw input{opacity:0;width:0;height:0;}
+  .zx-sl{position:absolute;inset:0;background:#cbd5e1;border-radius:999px;transition:.2s;cursor:pointer;}
+  .zx-sl:before{content:"";position:absolute;height:20px;width:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s;}
+  .zx-sw input:checked + .zx-sl{background:linear-gradient(135deg,#00e676,#0ea5e9);}
+  .zx-sw input:checked + .zx-sl:before{transform:translateX(22px);}
+
+  .zx-pm-logout{
+    width:100%;padding:13px 16px;border-radius:15px;text-decoration:none;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    font-weight:800;font-size:.92rem;color:#ef4444;
+    background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.42);
+  }
+  .zx-pm-modal{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.78);backdrop-filter:blur(6px);}
+  .zx-pm-modal.open{display:flex;}
+  .zx-pm-box{width:100%;max-width:360px;border-radius:18px;padding:18px;background:#0f172a;color:#f8fafc;border:1px solid rgba(0,212,255,.45);}
+  .zx-pm-box input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:#020617;color:#fff;margin:7px 0 12px;}
+</style>
+
+<div class="zx-pm-wrap" id="zxProfileFullMenu">
+  <button type="button" class="zx-pm-card" onclick="zxPmOpenPass()">
+    <span class="zx-pm-left"><span class="zx-pm-ico">🔑</span><span><div class="zx-pm-title">CHANGE PASSWORD</div><div class="zx-pm-sub">Update your account password</div></span></span>
+    <span class="zx-pm-chev">›</span>
+  </button>
+
+  <div class="zx-pm-card">
+    <span class="zx-pm-left"><span class="zx-pm-ico">🔔</span><span><div class="zx-pm-title">NOTIFICATIONS</div><div class="zx-pm-sub" id="zxPmNotifSub">You will receive updates</div></span></span>
+    <label class="zx-sw"><input type="checkbox" id="zxPmNotifSw" onchange="zxPmToggleNotif(this)"><span class="zx-sl"></span></label>
+  </div>
+
+  <div class="zx-pm-list">
+    <a class="zx-pm-row" href="/matches"><span class="zx-pm-left"><span>🎮</span><span>My Joined Matches</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="/matches?tab=results"><span class="zx-pm-left"><span>🏆</span><span>My Results</span></span><span class="zx-pm-chev">›</span></a>
+    <button type="button" class="zx-pm-row" onclick="zxPmInfo('Achievements','Unlocked milestones, headshot streaks & tournament badges will appear here.')"><span class="zx-pm-left"><span>🎖️</span><span>Achievements</span></span><span class="zx-pm-chev">›</span></button>
+    <a class="zx-pm-row" href="/wallet"><span class="zx-pm-left"><span>💳</span><span>Wallet</span></span><span class="zx-pm-chev">›</span></a>
+    <button type="button" class="zx-pm-row vip" onclick="zxPmInfo('VIP Membership','Priority Room ID access, bonus coin multipliers & VIP squad perks.')"><span class="zx-pm-left"><span>👑</span><span>VIP Membership</span></span><span class="zx-pm-chev">›</span></button>
+    <a class="zx-pm-row" href="/leaderboard"><span class="zx-pm-left"><span>📊</span><span>Leaderboard</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="https://t.me/Zx_OM_FF_07" target="_blank" rel="noopener"><span class="zx-pm-left"><span>🎧</span><span>Help &amp; Support</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="https://wa.me/19289142507" target="_blank" rel="noopener"><span class="zx-pm-left"><span>🎫</span><span>Support Ticket</span></span><span class="zx-pm-chev">›</span></a>
+    <button type="button" class="zx-pm-row" onclick="zxPmInfo('Settings','Use Theme toggle for Dark/Light mode or Change Password above.')"><span class="zx-pm-left"><span>⚙️</span><span>Settings</span></span><span class="zx-pm-chev">›</span></button>
+    <button type="button" class="zx-pm-row" onclick="zxPmInfo('Privacy Policy','Your IGN, UID, and session data are used only for match verification and payouts.')"><span class="zx-pm-left"><span>🛡️</span><span>Privacy Policy</span></span><span class="zx-pm-chev">›</span></button>
+    <button type="button" class="zx-pm-row" onclick="zxPmInfo('Terms & Conditions','Fair play rules apply to all BR/CS tournaments. Exploits or fake claims result in bans.')"><span class="zx-pm-left"><span>📄</span><span>Terms &amp; Conditions</span></span><span class="zx-pm-chev">›</span></button>
+    <button type="button" class="zx-pm-row" onclick="zxPmInfo('About Us','ZX OM FF — Esports tournament & room alert platform.')"><span class="zx-pm-left"><span>ⓘ</span><span>About Us</span></span><span class="zx-pm-chev">›</span></button>
+    <a class="zx-pm-row" href="https://t.me/Zx_OM_FF_07" target="_blank" rel="noopener"><span class="zx-pm-left"><span>📞</span><span>Contact Support</span></span><span class="zx-pm-chev">›</span></a>
+  </div>
+
+  <a class="zx-pm-logout" href="/logout"><span>↪</span><span>Logout</span></a>
+</div>
+
+<div class="zx-pm-modal" id="zxPmPassModal">
+  <div class="zx-pm-box">
+    <h3 style="margin:0 0 8px;">Change Password</h3>
+    <form method="post" action="/account/password">
+      <label style="font-size:.8rem;">Current Password</label>
+      <input type="password" name="old_password" required>
+      <label style="font-size:.8rem;">New Password</label>
+      <input type="password" name="new_password" required>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="btn btn-primary" style="flex:1;">Update</button>
+        <button type="button" class="btn btn-outline" style="flex:1;" onclick="zxPmClose()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="zx-pm-modal" id="zxPmInfoModal">
+  <div class="zx-pm-box">
+    <h3 id="zxPmInfoT" style="margin:0 0 8px;"></h3>
+    <p id="zxPmInfoB" style="margin:0 0 14px;font-size:.86rem;color:#cbd5e1;line-height:1.5;"></p>
+    <button type="button" class="btn btn-primary btn-block" onclick="zxPmClose()">Close</button>
+  </div>
+</div>
+
+<script>
+  function zxPmClose(){ document.querySelectorAll(".zx-pm-modal").forEach(m => m.classList.remove("open")); }
+  function zxPmOpenPass(){ zxPmClose(); document.getElementById("zxPmPassModal")?.classList.add("open"); }
+  function zxPmInfo(t, b){
+    zxPmClose();
+    const te = document.getElementById("zxPmInfoT"), be = document.getElementById("zxPmInfoB");
+    if (te) te.textContent = t; if (be) be.textContent = b;
+    document.getElementById("zxPmInfoModal")?.classList.add("open");
+  }
+  async function zxPmToggleNotif(cb){
+    const sub = document.getElementById("zxPmNotifSub");
+    localStorage.setItem("zx_notif_pref_v1", cb.checked ? "1" : "0");
+    if (cb.checked && "Notification" in window && Notification.permission === "default") {
+      const p = await Notification.requestPermission();
+      cb.checked = (p === "granted");
+    }
+    if (sub) sub.textContent = cb.checked ? "You will receive updates" : "Updates muted locally";
+  }
+  (function(){
+    const cb = document.getElementById("zxPmNotifSw"), sub = document.getElementById("zxPmNotifSub");
+    if (!cb) return;
+    const saved = localStorage.getItem("zx_notif_pref_v1");
+    const granted = ("Notification" in window && Notification.permission === "granted");
+    cb.checked = saved ? (saved === "1") : granted;
+    if (sub) sub.textContent = cb.checked ? "You will receive updates" : "Updates muted locally";
+  })();
+</script>
+<!-- ZX_PROFILE_FULL_MENU_END -->
+{% endblock %}
+{% block content %}
+<style>
+  .zx-acc-wrap{display:flex;flex-direction:column;gap:12px;padding-bottom:96px;}
+  .zx-hero{border-radius:20px;padding:18px;position:relative;background:linear-gradient(160deg,rgba(18,27,46,.96),rgba(8,12,24,.98));border:1px solid rgba(56,189,248,.24);box-shadow:0 12px 30px rgba(0,0,0,.35),0 0 16px rgba(0,230,118,.10);text-align:center;}
+  body:not(.dark):not([data-theme="dark"]) .zx-hero{background:linear-gradient(160deg,#ffffff,#f1f5f9);color:#0f172a;border-color:rgba(0,212,255,.35);}
+  .zx-edit-btn{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:11px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.75);color:#e2e8f0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+  .zx-avatar-pill{display:inline-flex;align-items:center;gap:10px;padding:6px 18px 6px 6px;border-radius:999px;background:radial-gradient(circle at 25% 25%,rgba(245,158,11,.35),rgba(120,53,15,.75));border:1px solid rgba(251,191,36,.45);margin:6px auto 12px;}
+  .zx-avatar-circle{width:54px;height:54px;border-radius:999px;background:#0b1120;border:2px solid rgba(251,191,36,.6);display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:900;color:#fbbf24;overflow:hidden;}
+  .zx-avatar-circle img{width:100%;height:100%;object-fit:cover;}
+  .zx-lvl-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:.72rem;font-weight:800;letter-spacing:.05em;background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.35);}
+  .zx-id-chip{display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:6px 12px;border-radius:999px;font-size:.78rem;font-weight:700;background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.25);cursor:pointer;}
+  .zx-stats-4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .zx-stat-box{border-radius:14px;padding:12px 6px;text-align:center;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.22);}
+  body:not(.dark):not([data-theme="dark"]) .zx-stat-box{background:#fff;color:#0f172a;}
+  .zx-stat-box strong{display:block;font-size:1.05rem;margin-top:5px;}
+  .zx-stat-box span{font-size:.7rem;opacity:.75;}
+  .zx-vip-card{border-radius:16px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(15,23,42,.86);border:1px solid rgba(251,191,36,.28);}
+  body:not(.dark):not([data-theme="dark"]) .zx-vip-card{background:#fff;color:#0f172a;}
+  .zx-vip-ico{width:44px;height:44px;border-radius:12px;background:rgba(245,158,11,.18);color:#fbbf24;display:flex;align-items:center;justify-content:center;font-weight:900;flex-shrink:0;}
+  .zx-row-card{border-radius:15px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(15,23,42,.86);border:1px solid rgba(56,189,248,.22);text-decoration:none;color:inherit;cursor:pointer;}
+  body:not(.dark):not([data-theme="dark"]) .zx-row-card{background:#fff;color:#0f172a;}
+  .zx-row-left{display:flex;align-items:center;gap:12px;}
+  .zx-row-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(56,189,248,.14);color:#38bdf8;font-weight:800;}
+  .zx-set-btn{padding:8px 16px;border-radius:10px;border:0;background:#0ea5e9;color:#fff;font-weight:800;cursor:pointer;}
+  .zx-menu-group{border-radius:16px;overflow:hidden;border:1px solid rgba(56,189,248,.22);background:rgba(15,23,42,.86);}
+  body:not(.dark):not([data-theme="dark"]) .zx-menu-group{background:#fff;color:#0f172a;}
+  .zx-menu-item{width:100%;display:flex;align-items:center;justify-content:space-between;padding:14px;border:0;border-bottom:1px solid rgba(148,163,184,.14);background:transparent;color:inherit;text-decoration:none;font-size:.9rem;font-weight:600;cursor:pointer;}
+  .zx-menu-item:last-child{border-bottom:0;}
+  .zx-logout-btn{width:100%;padding:13px;border-radius:14px;border:1px solid rgba(239,68,68,.45);background:rgba(127,29,29,.22);color:#f87171;font-weight:800;cursor:pointer;}
+  .zx-switch{position:relative;display:inline-block;width:48px;height:26px;}
+  .zx-switch input{opacity:0;width:0;height:0;}
+  .zx-slider{position:absolute;inset:0;background:#334155;border-radius:999px;transition:.2s;cursor:pointer;}
+  .zx-slider:before{content:"";position:absolute;height:20px;width:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s;}
+  .zx-switch input:checked + .zx-slider{background:#0ea5e9;}
+  .zx-switch input:checked + .zx-slider:before{transform:translateX(22px);}
+  .zx-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.78);}
+  .zx-modal.open{display:flex;}
+  .zx-modal-box{width:100%;max-width:360px;border-radius:18px;padding:18px;background:#0f172a;color:#f8fafc;border:1px solid rgba(56,189,248,.35);}
+  .zx-modal-box input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:#020617;color:#fff;margin:8px 0 12px;}
+</style>
+
+<div class="zx-acc-wrap">
+  <div class="zx-hero">
+    <button type="button" class="zx-edit-btn" onclick="openProfileModal()" title="Edit Profile">✎</button>
+    <div class="zx-avatar-pill">
+      <div class="zx-avatar-circle" id="zxAvatarBox">
+        {% if user.avatar %}<img src="{{ user.avatar }}" alt="avatar">{% else %}{{ (user.name or 'Z')[:1]|upper }}{% endif %}
+      </div>
+      <div style="width:120px;height:44px;border-radius:999px;background:linear-gradient(90deg,rgba(245,158,11,.25),rgba(217,119,6,.65));"></div>
+    </div>
+    <h2 style="margin:4px 0;font-size:1.3rem;font-weight:900;">{{ user.name or 'ZX OM FF' }}</h2>
+    <div class="zx-lvl-badge">LV.1 BRONZE RECRUIT</div>
+    <div style="margin-top:8px;font-weight:800;color:#38bdf8;">{{ user.ign or 'ZXOMFF' }}</div>
+    <div style="font-size:.82rem;opacity:.8;margin-top:2px;">UID: {{ user.ff_uid or '8761762924' }}</div>
+    <div style="font-size:.82rem;opacity:.75;">{{ user.email or '' }}</div>
+    <div class="zx-id-chip" onclick="copyText('{{ user.id or 'ZXOMFF' }}')">ID: {{ user.id or 'ZXOMFF' }} 📋</div>
+  </div>
+
+  <div class="zx-stats-4">
+    <div class="zx-stat-box"><span>⚔</span><strong>{{ stats.matches if stats else 0 }}</strong><span>Matches</span></div>
+    <div class="zx-stat-box"><span>🏆</span><strong>{{ stats.wins if stats else 0 }}</strong><span>Wins</span></div>
+    <div class="zx-stat-box"><span>⚡</span><strong>{{ user.coins or 0 }}</strong><span>Coins</span></div>
+    <div class="zx-stat-box"><span>₹</span><strong>{{ user.balance or 0 }}</strong><span>Wallet</span></div>
+  </div>
+
+  <div class="zx-vip-card">
+    <div class="zx-row-left">
+      <div class="zx-vip-ico">VIP</div>
+      <div>
+        <div style="font-weight:800;">VIP Entry Points</div>
+        <div style="font-size:.76rem;opacity:.78;">Instant Room ID alerts & priority join.</div>
+      </div>
+    </div>
+    <strong style="font-size:1.25rem;color:#fbbf24;">{{ user.vip_points if user.vip_points is defined else 5 }}</strong>
+  </div>
+
+  <div class="zx-row-card">
+    <div class="zx-row-left">
+      <div class="zx-row-ico">BG</div>
+      <div>
+        <div style="font-weight:800;">CHANGE BACKGROUND</div>
+        <div style="font-size:.76rem;opacity:.75;" id="zxBgLabel">Neon theme</div>
+      </div>
+    </div>
+    <button type="button" class="zx-set-btn" onclick="cycleBgTheme()">Set</button>
+  </div>
+
+  <button type="button" class="zx-row-card" onclick="openPassModal()">
+    <div class="zx-row-left">
+      <div class="zx-row-ico">🔑</div>
+      <div>
+        <div style="font-weight:800;">CHANGE PASSWORD</div>
+        <div style="font-size:.76rem;opacity:.75;">Update your account password</div>
+      </div>
+    </div>
+    <span>›</span>
+  </button>
+
+  <div class="zx-row-card">
+    <div class="zx-row-left">
+      <div class="zx-row-ico">🔔</div>
+      <div>
+        <div style="font-weight:800;">NOTIFICATIONS</div>
+        <div style="font-size:.76rem;opacity:.75;" id="zxNotifStatus">Tap to enable alerts</div>
+      </div>
+    </div>
+    <label class="zx-switch">
+      <input type="checkbox" id="zxNotifToggle" onchange="toggleNotifications(this)">
+      <span class="zx-slider"></span>
+    </label>
+  </div>
+
+  <div class="zx-menu-group">
+    <a class="zx-menu-item" href="/matches"><span>🎮 My Joined Matches</span><span>›</span></a>
+    <a class="zx-menu-item" href="/leaderboard"><span>🏅 Leaderboard</span><span>›</span></a>
+    <a class="zx-menu-item" href="/wallet"><span>💳 Wallet</span><span>›</span></a>
+    <button type="button" class="zx-menu-item" onclick="toggleTheme()"><span>🌗 Toggle Dark / Light Theme</span><span>›</span></button>
+    <a class="zx-menu-item" href="{{ site.telegram_link or 'https://t.me/Zx_OM_FF_07' }}" target="_blank" rel="noopener"><span>✈️ Telegram Support</span><span>›</span></a>
+  </div>
+
+  <a class="zx-logout-btn" style="text-align:center;text-decoration:none;" href="/logout">→ Logout</a>
+</div>
+
+<div class="zx-modal" id="zxProfileModal">
+  <div class="zx-modal-box">
+    <h3 style="margin:0 0 8px;">Edit Profile</h3>
+    <form method="post" action="/account/update">
+      <label style="font-size:.8rem;">Name</label>
+      <input name="name" value="{{ user.name or '' }}" required>
+      <label style="font-size:.8rem;">Free Fire IGN</label>
+      <input name="ign" value="{{ user.ign or '' }}">
+      <label style="font-size:.8rem;">Free Fire UID</label>
+      <input name="ff_uid" value="{{ user.ff_uid or '' }}">
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="zx-set-btn" style="flex:1;">Save</button>
+        <button type="button" class="zx-logout-btn" style="flex:1;" onclick="closeModals()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="zx-modal" id="zxPassModal">
+  <div class="zx-modal-box">
+    <h3 style="margin:0 0 8px;">Change Password</h3>
+    <form method="post" action="/account/password">
+      <label style="font-size:.8rem;">Current Password</label>
+      <input type="password" name="old_password" required>
+      <label style="font-size:.8rem;">New Password</label>
+      <input type="password" name="new_password" required>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="zx-set-btn" style="flex:1;">Update</button>
+        <button type="button" class="zx-logout-btn" style="flex:1;" onclick="closeModals()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function closeModals(){
+    document.querySelectorAll(".zx-modal").forEach(m => m.classList.remove("open"));
+  }
+  function openProfileModal(){ closeModals(); document.getElementById("zxProfileModal").classList.add("open"); }
+  function openPassModal(){ closeModals(); document.getElementById("zxPassModal").classList.add("open"); }
+  function copyText(v){
+    navigator.clipboard?.writeText(String(v)).catch(()=>{});
+    alert("Copied: " + v);
+  }
+  const bgThemes = [
+    ["Neon theme", "radial-gradient(circle at 15% 10%, rgba(0,230,118,.16), transparent 40%), radial-gradient(circle at 85% 15%, rgba(0,212,255,.18), transparent 42%)"],
+    ["Cyber cyan", "radial-gradient(circle at 50% 0%, rgba(56,189,248,.24), transparent 50%)"],
+    ["Default", "none"]
+  ];
+  let bgIdx = parseInt(localStorage.getItem("zx_bg_idx") || "0", 10) || 0;
+  function applyBgTheme(){
+    const [lbl, grad] = bgThemes[bgIdx % bgThemes.length];
+    document.body.style.backgroundImage = grad;
+    const el = document.getElementById("zxBgLabel");
+    if (el) el.textContent = lbl;
+  }
+  function cycleBgTheme(){
+    bgIdx = (bgIdx + 1) % bgThemes.length;
+    localStorage.setItem("zx_bg_idx", String(bgIdx));
+    applyBgTheme();
+  }
+  async function toggleNotifications(cb){
+    const st = document.getElementById("zxNotifStatus");
+    if (cb.checked && "Notification" in window) {
+      const p = await Notification.requestPermission();
+      cb.checked = (p === "granted");
+      st.textContent = cb.checked ? "Alerts enabled" : "Permission denied";
+    } else {
+      st.textContent = "Alerts muted locally";
+    }
+  }
+  (function initAcct(){
+    applyBgTheme();
+    const cb = document.getElementById("zxNotifToggle");
+    const st = document.getElementById("zxNotifStatus");
+    if (cb && "Notification" in window) {
+      cb.checked = Notification.permission === "granted";
+      st.textContent = cb.checked ? "Alerts enabled" : "Tap to enable alerts";
+    }
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#070A10">
+  <title>{% block title %}{{ site.platform_name }} — Esports{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ site.logo_url }}">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="stylesheet" href="/static/css/style.css?v=9">
+
+<style id="zxCustomSvgNav">
+  .zx-nav-svg{width:20px;height:20px;display:block;flex-shrink:0;}
+  .bottom-nav a .nav-ico, nav.bottom-nav a .nav-ico{
+    display:inline-flex;align-items:center;justify-content:center;color:#94a3b8;transition:.2s;
+  }
+  .bottom-nav a.active .nav-ico, nav.bottom-nav a.active .nav-ico{
+    color:#00ff66;filter:drop-shadow(0 0 8px rgba(0,255,102,.65));
+  }
+  .bottom-nav a.active, nav.bottom-nav a.active{
+    color:#38bdf8;background:rgba(0,255,102,.08);border-radius:12px;
+  }
+</style>
+
+<style id="zxNeonLightTheme">
+  /* Subtle Neon Light accents (keeps Light theme bright & Dark theme crisp) */
+  :root{
+    --zx-neon-g:#00e676;
+    --zx-neon-c:#00d4ff;
+  }
+
+  /* Light mode cards, pills & buttons */
+  body:not(.dark):not([data-theme="dark"]) .card,
+  body:not(.dark):not([data-theme="dark"]) .stat-card,
+  body:not(.dark):not([data-theme="dark"]) .panel{
+    border-color:rgba(0,212,255,.35) !important;
+    box-shadow:0 6px 20px rgba(15,23,42,.06), 0 0 12px rgba(0,212,255,.14) !important;
+  }
+
+  body:not(.dark):not([data-theme="dark"]) .btn-primary{
+    box-shadow:0 0 14px rgba(0,212,255,.38), 0 6px 16px rgba(37,99,235,.22) !important;
+  }
+
+  body:not(.dark):not([data-theme="dark"]) .bottom-nav,
+  body:not(.dark):not([data-theme="dark"]) nav.bottom-nav{
+    border-top:1px solid rgba(0,212,255,.38) !important;
+    box-shadow:0 -6px 22px rgba(0,212,255,.14) !important;
+  }
+
+  body:not(.dark):not([data-theme="dark"]) .bottom-nav a.active,
+  body:not(.dark):not([data-theme="dark"]) nav.bottom-nav a.active{
+    box-shadow:0 0 12px rgba(0,230,118,.32), inset 0 0 0 1px rgba(0,230,118,.45) !important;
+    border-radius:12px !important;
+  }
+
+  /* Dark mode subtle neon rim */
+  body.dark .card, body[data-theme="dark"] .card,
+  body.dark .stat-card, body[data-theme="dark"] .stat-card{
+    border-color:rgba(0,230,118,.24) !important;
+    box-shadow:0 10px 26px rgba(0,0,0,.45), 0 0 14px rgba(0,230,118,.12) !important;
+  }
+  body.dark .bottom-nav, body[data-theme="dark"] .bottom-nav{
+    border-top:1px solid rgba(0,230,118,.28) !important;
+    box-shadow:0 -8px 24px rgba(0,230,118,.12) !important;
+  }
+</style>
+<style id="zxAcctMiniBtn">
+  header a[href="/account"], .topbar a[href="/account"], nav a[href="/account"]{
+    width:34px !important;height:34px !important;min-width:34px !important;padding:0 !important;
+    border-radius:999px !important;display:inline-flex !important;align-items:center !important;
+    justify-content:center !important;font-size:0 !important;
+    border:1px solid rgba(56,189,248,.45) !important;
+    box-shadow:0 0 12px rgba(56,189,248,.22) !important;
+  }
+  header a[href="/account"] svg, .topbar a[href="/account"] svg, nav a[href="/account"] svg{
+    width:18px !important;height:18px !important;
+  }
+</style>
+</head>
+<body>
+  <div id="zxLoader">
+    <img src="{{ site.loader_logo_url or site.logo_url }}" class="loader-logo" alt="{{ site.brand_name or site.platform_name }}" style="border-radius:16px;object-fit:cover;">
+    <span class="loader-title">{{ site.platform_name }}</span>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+  </div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="{{ '/dashboard' if current_user.is_authenticated else '/' }}" class="brand">
+        <img src="{{ site.logo_url }}" alt="{{ site.brand_name or site.platform_name }}">
+        <span>{{ site.platform_name }}</span>
+      </a>
+      <div class="header-actions">
+        <button type="button" class="icon-btn alert-bell-btn" onclick="enableAlertsAndVibrate(true)" title="Enable Alerts" aria-label="Enable Alerts">🔔</button>
+        {% if current_user.is_authenticated %}
+          <a href="/profile#zxCoinExchangeCard" class="coin-pill" title="Coin Wallet" style="color:#facc15;border-color:rgba(250,204,21,0.38);background:rgba(250,204,21,0.12);">🪙 {{ wallet.coins if wallet else 0 }}</a>
+          <a href="/wallet" class="coin-pill" title="Reward Points Wallet">₹{{ wallet.balance if wallet else 0 }}</a>
+          <a href="/profile" class="btn btn-outline btn-sm" title="Account">ACCOUNT</a>
+        {% else %}
+          <a href="/login" class="btn btn-primary btn-sm">Login</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+  <div id="toast"></div>
+  <div id="zxModalBg" class="zx-modal-bg"><div id="zxModalBox" class="zx-modal"></div></div>
+  <main class="container">{% block content %}{% endblock %}</main>
+  <nav class="bottom-nav">
+    <a href="{{ '/dashboard' if current_user.is_authenticated else '/' }}" class="{{ 'active' if active_nav == 'home' else '' }}"><span class="ico">🏠</span>HOME</a>
+    <a href="/tournaments" class="{{ 'active' if active_nav == 'tournaments' else '' }}"><span class="ico">🏆</span>MATCHES</a>
+    <a href="/leaderboard" class="{{ 'active' if active_nav == 'leaderboard' else '' }}"><span class="ico">🥇</span>RANKS</a>
+      <a href="/wallet" class="zx-wallet-tab {{ 'active' if request.path.startswith('/wallet') or request.path.startswith('/add-balance') else '' }}"><span class="nav-ico"><svg class="zx-nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></span><span>WALLET</span></a>
+<a href="/profile" class="{{ 'active' if active_nav == 'account' else '' }}"><span class="ico">👤</span>ACCOUNT</a>
+  </nav>
+  <script src="/static/js/app.js?v=11"></script>
+  {% block scripts %}{% endblock %}
+
+
+<!-- ZX_ONBOARD_WIZARD_START -->
+<style>
+  #zxWizBg{position:fixed;inset:0;z-index:99999;display:none;pointer-events:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.84);backdrop-filter:blur(10px);}
+  #zxWizBg.open{display:flex;pointer-events:auto;}
+  #zxWizBox{width:100%;max-width:340px;border-radius:20px;padding:18px;position:relative;background:linear-gradient(160deg,rgba(15,23,42,.98),rgba(4,9,22,.99));border:1px solid rgba(0,255,102,.35);box-shadow:0 0 26px rgba(0,255,102,.16),0 0 14px rgba(56,189,248,.14),0 22px 48px rgba(0,0,0,.8);color:#f8fafc;font-family:inherit;}
+  .zx-wiz-bars{display:flex;gap:5px;margin-bottom:12px;}
+  .zx-wiz-bars i{flex:1;height:4px;border-radius:99px;background:rgba(148,163,184,.2);display:block;transition:.25s;}
+  .zx-wiz-bars i.on{background:linear-gradient(90deg,#00ff66,#38bdf8);box-shadow:0 0 8px rgba(0,255,102,.7);}
+  .zx-wiz-tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.66rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#00ff66;background:rgba(0,255,102,.12);border:1px solid rgba(0,255,102,.35);}
+  .zx-wiz-x{position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:9px;border:1px solid rgba(148,163,184,.25);background:rgba(15,23,42,.9);color:#cbd5e1;cursor:pointer;font-size:.85rem;}
+  .zx-wiz-title{margin:11px 0 6px;font-size:1.15rem;font-weight:800;}
+  .zx-wiz-desc{margin:0 0 15px;font-size:.83rem;color:#94a3b8;line-height:1.45;}
+  .zx-wiz-btns{display:flex;flex-direction:column;gap:8px;}
+  .zx-wiz-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:11px 14px;border-radius:12px;font-weight:800;font-size:.86rem;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:.16s ease;}
+  .zx-wiz-neon{background:linear-gradient(135deg,#00ff66,#10b981);color:#031209;box-shadow:0 0 16px rgba(0,255,102,.34);}
+  .zx-wiz-tg{background:linear-gradient(135deg,#0ea5e9,#38bdf8);color:#031018;box-shadow:0 0 16px rgba(56,189,248,.32);}
+  .zx-wiz-wa{background:linear-gradient(135deg,#22c55e,#4ade80);color:#04140a;box-shadow:0 0 16px rgba(34,197,94,.3);}
+  .zx-wiz-ghost{background:rgba(15,23,42,.92);color:#e2e8f0;border-color:rgba(148,163,184,.25);}
+  .zx-wiz-msg{margin-top:8px;font-size:.75rem;color:#38bdf8;text-align:center;min-height:15px;}
+</style>
+
+<div id="zxWizBg" aria-modal="true" role="dialog">
+  <div id="zxWizBox">
+    <button type="button" class="zx-wiz-x" id="zxWizClose" aria-label="Close">✕</button>
+    <div class="zx-wiz-bars" id="zxWizBars"></div>
+    <span class="zx-wiz-tag" id="zxWizTag"></span>
+    <h3 class="zx-wiz-title" id="zxWizTitle"></h3>
+    <p class="zx-wiz-desc" id="zxWizDesc"></p>
+    <div class="zx-wiz-btns" id="zxWizBtns"></div>
+    <div class="zx-wiz-msg" id="zxWizMsg"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // Hide any legacy multi-button welcome modal so only the 4-step wizard runs
+  document.querySelectorAll("div,section").forEach(el => {
+    if (el.id === "zxWizBg" || el.id === "zxWizBox") return;
+    const txt = (el.innerText || "");
+    if (txt.includes("Join Telegram Channel") && txt.includes("Join WhatsApp Channel") && txt.includes("Continue to Website") && el.offsetHeight < 700) {
+      el.style.setProperty("display", "none", "important");
+    }
+  });
+
+  const bg = document.getElementById("zxWizBg");
+  if (!bg) return;
+
+  const fallback = [
+    {badge:"1 / 4 · WELCOME", title:"Welcome, Player! ⚡", description:"Quick 4-step setup for Room IDs, coins & live match alerts.", button_label:"", button_url:"", button_style:"neon"},
+    {badge:"2 / 4 · TELEGRAM", title:"Join Telegram Channel", description:"Get instant Room ID drops & official updates.", button_label:"✈️ Join Telegram Channel", button_url:"https://t.me/Zx_OM_FF_07", button_style:"tg"},
+    {badge:"3 / 4 · WHATSAPP", title:"Join WhatsApp Channel", description:"Fast squad notices & prize reminders.", button_label:"💬 Join WhatsApp Channel", button_url:"https://wa.me/19289142507", button_style:"wa"},
+    {badge:"4 / 4 · NOTIFICATIONS", title:"Allow Notifications", description:"Never miss a tournament Room ID alert.", button_label:"🔔 Allow Notifications", button_url:"__NOTIFY__", button_style:"neon"}
+  ];
+
+  let steps = fallback, i = 0;
+
+  function closeWiz(){
+    localStorage.setItem("zx_om_ff_onboard_v1","1");
+    bg.classList.remove("open");
+  }
+  function clsFor(st){
+    return st==="tg" ? "zx-wiz-tg" : st==="wa" ? "zx-wiz-wa" : st==="ghost" ? "zx-wiz-ghost" : "zx-wiz-neon";
+  }
+
+  function render(){
+    const s = steps[i] || fallback[0];
+    const bars = document.getElementById("zxWizBars");
+    bars.innerHTML = "";
+    steps.forEach((_,k)=>{
+      const el = document.createElement("i");
+      if (k <= i) el.className = "on";
+      bars.appendChild(el);
+    });
+
+    document.getElementById("zxWizTag").textContent = s.badge || ("STEP " + (i+1));
+    document.getElementById("zxWizTitle").textContent = s.title || "";
+    document.getElementById("zxWizDesc").textContent = s.description || "";
+    document.getElementById("zxWizMsg").textContent = "";
+
+    const btns = document.getElementById("zxWizBtns");
+    btns.innerHTML = "";
+
+    if (s.button_url === "__NOTIFY__") {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "zx-wiz-btn " + clsFor(s.button_style);
+      b.textContent = s.button_label || "Allow Notifications";
+      b.onclick = async () => {
+        const msg = document.getElementById("zxWizMsg");
+        if (!("Notification" in window)) {
+          msg.textContent = "Notifications not supported here.";
+          setTimeout(closeWiz, 600);
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        msg.textContent = perm === "granted" ? "Notifications enabled!" : "Skipped.";
+        setTimeout(() => { if (i < steps.length - 1) { i++; render(); } else closeWiz(); }, 550);
+      };
+      btns.appendChild(b);
+    } else if (s.button_url) {
+      const a = document.createElement("a");
+      a.href = s.button_url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.className = "zx-wiz-btn " + clsFor(s.button_style);
+      a.textContent = s.button_label || "Open";
+      btns.appendChild(a);
+    }
+
+    const nxt = document.createElement("button");
+    nxt.type = "button";
+    nxt.className = "zx-wiz-btn " + (s.button_url ? "zx-wiz-ghost" : "zx-wiz-neon");
+    nxt.textContent = i < steps.length - 1 ? "Next →" : "Continue to Website";
+    nxt.onclick = () => { if (i < steps.length - 1) { i++; render(); } else closeWiz(); };
+    btns.appendChild(nxt);
+  }
+
+  fetch("/api/onboarding/steps").then(r => r.ok ? r.json() : null).then(j => {
+    if (j && j.ok && Array.isArray(j.steps) && j.steps.length) steps = j.steps;
+  }).catch(() => {});
+
+  document.getElementById("zxWizClose").onclick = closeWiz;
+  bg.addEventListener("click", e => { if (e.target === bg) closeWiz(); });
+
+  window.zxOpenOnboard = () => { i = 0; render(); bg.classList.add("open"); };
+
+  if (!localStorage.getItem("zx_om_ff_onboard_v1")) {
+    setTimeout(window.zxOpenOnboard, 300);
+  }
+})();
+</script>
+<!-- ZX_ONBOARD_WIZARD_END -->
+<!-- ZX_WELCOME_NOTIF_START -->
+<script>
+(function(){
+  const MSG_TITLE = "Welcome to ZX ESPROT";
+  const MSG_BODY  = "Your account is ready. Join matches, earn coins & track room alerts.";
+
+  async function zxFireWelcomeNotif(){
+    try {
+      if (!("Notification" in window)) return;
+      let perm = Notification.permission;
+      if (perm === "default") perm = await Notification.requestPermission();
+      if (perm !== "granted") return;
+
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+          await reg.showNotification(MSG_TITLE, {
+            body: MSG_BODY,
+            icon: "/static/images/logo.svg",
+            badge: "/static/images/logo.svg",
+            tag: "zx-welcome-esprot"
+          });
+          return;
+        }
+      }
+      new Notification(MSG_TITLE, { body: MSG_BODY, tag: "zx-welcome-esprot" });
+    } catch (_) {}
+  }
+
+  // Mark flag on register/signup form submit
+  document.addEventListener("submit", (e) => {
+    const f = e.target;
+    if (!f || !f.action) return;
+    if (/register|signup/i.test(f.action) || /register|signup/i.test(location.pathname)) {
+      localStorage.setItem("zx_pending_welcome_esprot", "1");
+    }
+  }, true);
+
+  // Fire once after account creation redirect
+  const serverFlag = {{ 'true' if session.pop('zx_welcome_notif', False) else 'false' }};
+  const localFlag  = localStorage.getItem("zx_pending_welcome_esprot") === "1";
+  if (serverFlag || localFlag) {
+    localStorage.removeItem("zx_pending_welcome_esprot");
+    window.addEventListener("load", () => setTimeout(zxFireWelcomeNotif, 600), { once: true });
+  }
+})();
+</script>
+<!-- ZX_WELCOME_NOTIF_END -->
+</body>
+</html>

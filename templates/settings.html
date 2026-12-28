@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Settings — {{ site.platform_name }}{% endblock %}
+{% block content %}
+<h2 class="section-title" style="margin-top:2px;">Settings</h2>
+<div class="grid grid-2 anim-in">
+  <div class="card">
+    <h3>Appearance</h3>
+    <p class="section-sub" style="margin:4px 0 10px;">Switch between Obsidian Dark and Clean Light mode.</p>
+    <button type="button" class="btn btn-primary btn-sm" onclick="toggleTheme()">Toggle Dark / Light Theme</button>
+
+    <div class="divider"></div>
+
+    <h3>Room ID Notifications &amp; Vibrate</h3>
+    <p class="section-sub" style="margin:4px 0 10px;">Get phone notifications and vibration when Admin releases Room ID &amp; Password.</p>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-success btn-sm" onclick="enableAlertsAndVibrate(true)">Enable Alerts &amp; Vibrate</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="triggerVibrate([250,100,250]);playAlertChime();showToast('Vibrate test sent!')">Test Vibrate</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="meta-row" style="margin-bottom:4px;">
+      <h3>App Update</h3>
+      {% if update_available %}
+        <span class="badge badge-ok">v{{ update_version }}</span>
+      {% endif %}
+    </div>
+    <p class="section-sub" style="margin-bottom:10px;">Get the latest update via Telegram Channel, WhatsApp, or direct link.</p>
+    <button type="button" class="btn btn-outline btn-sm" onclick="openUpdateNow()">Update Now</button>
+  </div>
+  <div class="card">
+    <h3 style="margin-bottom:8px;">Account &amp; Support</h3>
+    <div style="display:flex;flex-direction:column;gap:7px;">
+      {% if current_user.is_authenticated %}
+        <a href="/profile" class="btn btn-outline btn-sm">Edit Profile &amp; Password</a>
+        <a href="/wallet" class="btn btn-outline btn-sm">Wallet &amp; Daily Bonus</a>
+        <a href="/support" class="btn btn-outline btn-sm">Support Tickets</a>
+        <button type="button" class="btn btn-danger btn-sm" onclick="logoutUser()">Logout</button>
+      {% else %}
+        <a href="/login" class="btn btn-primary btn-sm">Login</a>
+        <a href="/register" class="btn btn-outline btn-sm">Create Account</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

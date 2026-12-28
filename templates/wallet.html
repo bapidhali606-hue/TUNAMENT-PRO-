@@ -1,0 +1,427 @@
+{% extends "base.html" %}
+{% block title %}Wallet — {{ site.platform_name }}{% endblock %}
+{% block content %}
+<style>
+  .zx-overlay{position:fixed;inset:0;z-index:9999;background:rgba(3,6,14,.84);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:16px;}
+  .zx-overlay.open{display:flex;}
+
+  /* Step 1: Professional Terms & Agreement Modal */
+  .zx-terms-box{
+    width:100%;max-width:400px;border-radius:20px;overflow:hidden;
+    background:linear-gradient(165deg,#0f172a 0%,#070b14 100%);
+    border:1px solid rgba(148,163,184,.22);
+    box-shadow:0 24px 60px rgba(0,0,0,.8);
+    animation:zxPop .2s ease;
+  }
+  .zx-terms-head{padding:16px 18px;border-bottom:1px solid rgba(148,163,184,.14);display:flex;justify-content:space-between;align-items:center;background:rgba(30,41,59,.45);}
+  .zx-terms-body{padding:16px 18px;max-height:52vh;overflow-y:auto;font-size:.82rem;color:#cbd5e1;line-height:1.55;}
+  .zx-terms-list{margin:8px 0 12px;padding-left:18px;display:flex;flex-direction:column;gap:7px;}
+  .zx-terms-list li strong{color:#f8fafc;}
+  .zx-wa-strip{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 12px;border-radius:12px;margin-top:10px;
+    background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.28);
+  }
+  .zx-terms-foot{padding:14px 18px;border-top:1px solid rgba(148,163,184,.14);background:rgba(15,23,42,.7);}
+  .zx-agree-lbl{display:flex;align-items:flex-start;gap:9px;font-size:.8rem;color:#e2e8f0;cursor:pointer;margin-bottom:12px;user-select:none;}
+  .zx-agree-lbl input{width:17px;height:17px;margin-top:1px;accent-color:#38bdf8;cursor:pointer;flex-shrink:0;}
+
+  /* Step 2: Cyber / Hacking Level Loading Popup */
+  .zx-cyber-loader{
+    width:100%;max-width:330px;border-radius:20px;padding:24px 20px;text-align:center;position:relative;overflow:hidden;
+    background:linear-gradient(160deg,#080d1a 0%,#03060d 100%);
+    border:1px solid rgba(0,255,102,.32);
+    box-shadow:0 24px 60px rgba(0,0,0,.85),0 0 36px rgba(0,255,102,.12);
+    animation:zxPop .2s ease;
+  }
+  .zx-cyber-loader::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,255,102,.03) 0px,rgba(0,255,102,.03) 1px,transparent 1px,transparent 4px);}
+  .zx-cyber-ring-wrap{position:relative;width:70px;height:70px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;}
+  .zx-cyber-ring{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(0,255,102,.14);border-top-color:#00ff66;border-right-color:#38bdf8;animation:zxSpin .85s linear infinite;}
+  .zx-cyber-ring-inner{position:absolute;inset:9px;border-radius:50%;border:1.5px dashed rgba(56,189,248,.45);animation:zxSpinRev 2.2s linear infinite;}
+  .zx-cyber-core{font-family:monospace;font-size:.76rem;font-weight:800;color:#00ff66;letter-spacing:.08em;}
+  @keyframes zxSpin{to{transform:rotate(360deg)}}
+  @keyframes zxSpinRev{to{transform:rotate(-360deg)}}
+  @keyframes zxPop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .zx-cyber-title{font-family:monospace;font-size:.88rem;font-weight:800;letter-spacing:.12em;color:#f8fafc;margin-bottom:6px;}
+  .zx-cyber-step{font-family:monospace;font-size:.73rem;color:#00ff66;min-height:18px;margin-bottom:14px;}
+  .zx-cyber-bar{width:100%;height:4px;border-radius:999px;background:rgba(148,163,184,.14);overflow:hidden;}
+  .zx-cyber-bar-fill{height:100%;width:42%;border-radius:999px;background:linear-gradient(90deg,#00ff66,#38bdf8);animation:zxSlide 1.1s ease-in-out infinite;}
+  @keyframes zxSlide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+  .zx-cyber-foot{margin-top:12px;font-family:monospace;font-size:.64rem;color:#64748b;letter-spacing:.08em;}
+
+  /* Step 3: Inline Pro Checkout Card (Directly below + ADD BALANCE 💲) */
+  .zx-inline-pay{
+    display:none;margin-top:14px;border-radius:18px;overflow:hidden;
+    background:linear-gradient(165deg,#0d1526 0%,#080d18 100%);
+    border:1px solid rgba(56,189,248,.32);
+    box-shadow:0 16px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);
+    animation:zxPop .25s ease;
+  }
+  .zx-inline-pay.open{display:block;}
+  .zx-ip-head{
+    padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+    background:linear-gradient(135deg,rgba(37,99,235,.2),rgba(6,182,212,.08));
+    border-bottom:1px solid rgba(148,163,184,.14);
+  }
+  .zx-ip-amt{font-size:1.35rem;font-weight:800;color:#f8fafc;letter-spacing:-.02em;}
+  .zx-ip-timer{font-family:monospace;font-size:.82rem;font-weight:800;padding:4px 10px;border-radius:8px;background:rgba(56,189,248,.14);color:#38bdf8;border:1px solid rgba(56,189,248,.3);}
+  .zx-ip-body{padding:16px;}
+  .zx-ip-grid{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center;}
+  .zx-qr-frame{
+    position:relative;padding:10px;border-radius:16px;background:#ffffff;
+    box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 0 3px rgba(56,189,248,.22);
+    flex-shrink:0;
+  }
+  .zx-qr-frame img{width:162px;height:162px;display:block;border-radius:6px;}
+  .zx-ip-info{flex:1;min-width:210px;display:flex;flex-direction:column;gap:8px;}
+  .zx-info-row{
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+    padding:8px 11px;border-radius:10px;background:rgba(15,23,42,.75);border:1px solid rgba(148,163,184,.12);
+    font-size:.8rem;
+  }
+  .zx-pulse-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:.73rem;font-weight:700;background:rgba(59,130,246,.16);color:#60a5fa;border:1px solid rgba(59,130,246,.32);}
+  .zx-pulse-pill.ok{background:rgba(16,185,129,.18);color:#34d399;border-color:rgba(16,185,129,.4);}
+  .zx-pulse-pill.exp{background:rgba(239,68,68,.18);color:#f87171;border-color:rgba(239,68,68,.4);}
+  .zx-dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:zxBlink 1.2s infinite;}
+  @keyframes zxBlink{0%,100%{opacity:1}50%{opacity:.25}}
+  .zx-upi-btn{
+    width:100%;padding:12px 14px;border-radius:12px;border:0;font-weight:800;font-size:.88rem;color:#fff;cursor:pointer;
+    background:linear-gradient(135deg,#2563eb 0%,#06b6d4 100%);
+    box-shadow:0 8px 20px rgba(37,99,235,.35);
+    display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;margin-top:4px;
+  }
+  .zx-upi-btn:active{transform:scale(.98);}
+  .zx-ip-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+</style>
+
+<div class="card cyber-card anim-in" style="padding:20px;">
+  <div class="meta-row">
+    <span class="badge">ZX WALLET</span>
+    <span class="subtle" style="font-size:0.74rem;">@{{ current_user.game_name or current_user.full_name }}</span>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-top:8px;">
+    <div>
+      <div class="stat-val accent num" id="walletBalanceVal" style="font-size:2rem;">₹{{ wallet.balance if wallet else 0 }}</div>
+      <div class="stat-lbl">Available Wallet Balance</div>
+    </div>
+    <a href="/add-balance" class="btn btn-primary" style="padding:11px 18px;">FREE REWARD 🪙 / ₹</a>
+  </div>
+</div>
+
+<div class="card cyber-card anim-in delay-1">
+  <div class="meta-row">
+    <h3>+ ADD BALANCE 💲</h3>
+    <span class="badge {{ 'badge-ok' if famgateway_ready else 'badge-warn' }}">{{ 'Online' if famgateway_ready else 'Setup Needed' }}</span>
+  </div>
+  <p class="section-sub" style="margin-bottom:10px;">Instant UPI QR & one-tap UPI app checkout. Zero extra fees.</p>
+  <form id="fgForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;">
+    <div style="flex:1;min-width:160px;">
+      <label style="margin-bottom:4px;">Amount (₹)</label>
+      <input class="input" type="number" min="1" name="amount" id="fgAmountInput" required placeholder="e.g. 50" style="margin:0;">
+    </div>
+    <button class="btn btn-primary" id="fgPayBtn">+ ₹ ADD WALLET</button>
+  </form>
+  {% if not famgateway_ready %}
+    <p class="text-warning" style="font-size:0.72rem;margin-top:8px;">Set FAMGATEWAY_URL and FAMGATEWAY_KEY in <code>.env</code> or <code>/admin/settings</code>.</p>
+  {% endif %}
+
+  <!-- Inline Pro QR Checkout Panel (Below + ADD BALANCE 💲, Not Full Screen) -->
+  <div id="zxInlinePay" class="zx-inline-pay">
+    <div class="zx-ip-head">
+      <div>
+        <div style="font-size:.68rem;letter-spacing:.08em;color:#38bdf8;font-weight:700;">SECURE UPI CHECKOUT</div>
+        <div class="zx-ip-amt" id="pmAmount">₹0.00</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="zx-ip-timer" id="pmTimer">10:00</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeInlinePay()" title="Close">✕</button>
+      </div>
+    </div>
+    <div class="zx-ip-body">
+      <div class="zx-ip-grid">
+        <div style="text-align:center;">
+          <div class="zx-qr-frame">
+            <img id="pmQrImg" src="" alt="Scan UPI QR">
+          </div>
+          <div style="font-size:.68rem;color:#94a3b8;margin-top:6px;letter-spacing:.05em;font-weight:700;">SCAN WITH ANY UPI APP</div>
+        </div>
+        <div class="zx-ip-info">
+          <div class="zx-info-row">
+            <span class="subtle">Order ID</span>
+            <span style="display:flex;align-items:center;gap:6px;">
+              <code id="pmOrderId" style="color:#f8fafc;font-weight:700;">-</code>
+              <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:.68rem;" onclick="copyOrderId()">Copy</button>
+            </span>
+          </div>
+          <div class="zx-info-row">
+            <span class="subtle">Status</span>
+            <span id="pmStatusPill" class="zx-pulse-pill"><span class="zx-dot"></span> Waiting for payment...</span>
+          </div>
+          <div class="zx-info-row">
+            <span class="subtle">Support</span>
+            <a href="https://wa.me/19289142507" target="_blank" rel="noopener" style="color:#34d399;font-weight:700;text-decoration:none;">WhatsApp: +19289142507</a>
+          </div>
+          <a id="pmUpiBtn" href="#" class="zx-upi-btn">⚡ Popup UPI Apps (GPay / PhonePe / FamPay)</a>
+          <div class="zx-ip-actions">
+            <a id="pmSaveQr" href="#" download="zx-upi-qr.png" target="_blank" class="btn btn-outline btn-sm" style="flex:1;">⬇ Save QR</a>
+            <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="closeInlinePay()">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card table-wrap anim-in delay-2">
+  <div class="meta-row" style="margin-bottom:8px;">
+    <h3>Transaction History</h3>
+    <a href="/add-balance" class="btn btn-outline btn-sm">Claim Free Points</a>
+  </div>
+  <table>
+    <thead><tr><th>Ref</th><th>Type</th><th>Amount</th><th>Balance</th><th>Description</th><th>Date</th></tr></thead>
+    <tbody>
+      {% for tx in txns %}
+      <tr>
+        <td><code>{{ tx.ref_id }}</code></td>
+        <td><span class="badge">{{ tx.tx_type }}</span></td>
+        <td class="num {{ 'text-success' if tx.amount >= 0 else 'text-danger' }}" style="font-weight:700;">{{ '+₹%.2f'|format(tx.amount) if tx.amount >= 0 else '-₹%.2f'|format(-tx.amount) }}</td>
+        <td class="num">₹{{ tx.balance_after }}</td>
+        <td class="muted">{{ tx.description }}</td>
+        <td class="subtle">{{ tx.created_at.strftime('%Y-%m-%d %H:%M') if tx.created_at else '-' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No reward point transactions yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Step 1: Terms & Payment Guidelines Popup -->
+<div id="zxTermsModal" class="zx-overlay" aria-hidden="true">
+  <div class="zx-terms-box">
+    <div class="zx-terms-head">
+      <div>
+        <div style="font-size:.68rem;letter-spacing:.08em;color:#38bdf8;font-weight:700;">{{ site.brand_name or site.platform_name }} · PAYMENT POLICY</div>
+        <h3 style="margin:2px 0 0;font-size:1rem;">Before You Pay</h3>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeTermsModal()">✕</button>
+    </div>
+    <div class="zx-terms-body">
+      <p>Please read and accept the payment guidelines before generating your UPI QR for <strong id="termsAmtText" style="color:#38bdf8;">₹0</strong>:</p>
+      <ul class="zx-terms-list">
+        <li><strong>Exact Amount Only:</strong> Pay the exact order amount shown on the QR within the 10-minute timer.</li>
+        <li><strong>Auto Verification:</strong> Keep this page open for a few seconds after payment; points credit automatically once verified.</li>
+        <li><strong>One QR Per Order:</strong> Do not reuse an expired or already paid QR code.</li>
+        <li><strong>Need Help?</strong> If your payment is deducted and not updated within 2 minutes, send your Order ID & screenshot to our official support.</li>
+      </ul>
+      <div class="zx-wa-strip">
+        <div>
+          <div style="font-size:.7rem;color:#94a3b8;">Official WhatsApp Support</div>
+          <div style="font-size:.86rem;font-weight:800;color:#34d399;">+19289142507</div>
+        </div>
+        <a href="https://wa.me/19289142507" target="_blank" rel="noopener" class="btn btn-success btn-sm">Chat Now</a>
+      </div>
+    </div>
+    <div class="zx-terms-foot">
+      <label class="zx-agree-lbl">
+        <input type="checkbox" id="zxAgreeCheck">
+        <span>I have read and agree to the payment terms &amp; verification policy.</span>
+      </label>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeTermsModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" style="flex:1.4;" id="zxAgreeProceedBtn" disabled onclick="proceedAfterAgree()">Agree &amp; Continue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Step 2: Cyber / Hacking Level Loading Popup -->
+<div id="zxCyberLoading" class="zx-overlay" aria-hidden="true">
+  <div class="zx-cyber-loader">
+    <div class="zx-cyber-ring-wrap">
+      <div class="zx-cyber-ring"></div>
+      <div class="zx-cyber-ring-inner"></div>
+      <div class="zx-cyber-core">ZX</div>
+    </div>
+    <div class="zx-cyber-title">SECURING GATEWAY</div>
+    <div class="zx-cyber-step" id="zxCyberStep">&gt; Initializing encrypted tunnel...</div>
+    <div class="zx-cyber-bar"><div class="zx-cyber-bar-fill"></div></div>
+    <div class="zx-cyber-foot">256-BIT HMAC · NON-CUSTODIAL UPI</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let payTimerInt = null;
+let payPollInt = null;
+let cyberStepInt = null;
+let currentOrderId = "";
+let pendingPayload = null;
+
+const CYBER_STEPS = [
+  "> Initializing encrypted tunnel...",
+  "> Authenticating FamGateway node...",
+  "> Generating dynamic UPI QR...",
+  "> Locking session order ID..."
+];
+
+const agreeCheck = document.getElementById("zxAgreeCheck");
+const agreeBtn = document.getElementById("zxAgreeProceedBtn");
+if (agreeCheck && agreeBtn) {
+  agreeCheck.addEventListener("change", () => {
+    agreeBtn.disabled = !agreeCheck.checked;
+  });
+}
+
+function openTermsModal(amount) {
+  document.getElementById("termsAmtText").textContent = `₹${Number(amount).toFixed(2)}`;
+  agreeCheck.checked = false;
+  agreeBtn.disabled = true;
+  document.getElementById("zxTermsModal").classList.add("open");
+}
+
+function closeTermsModal() {
+  document.getElementById("zxTermsModal").classList.remove("open");
+}
+
+function openCyberLoader() {
+  const el = document.getElementById("zxCyberLoading");
+  const stepEl = document.getElementById("zxCyberStep");
+  let i = 0;
+  stepEl.textContent = CYBER_STEPS[0];
+  el.classList.add("open");
+  if (cyberStepInt) clearInterval(cyberStepInt);
+  cyberStepInt = setInterval(() => {
+    i = (i + 1) % CYBER_STEPS.length;
+    stepEl.textContent = CYBER_STEPS[i];
+  }, 600);
+}
+
+function closeCyberLoader() {
+  document.getElementById("zxCyberLoading").classList.remove("open");
+  if (cyberStepInt) { clearInterval(cyberStepInt); cyberStepInt = null; }
+}
+
+function closeInlinePay() {
+  document.getElementById("zxInlinePay").classList.remove("open");
+  if (payTimerInt) { clearInterval(payTimerInt); payTimerInt = null; }
+  if (payPollInt) { clearInterval(payPollInt); payPollInt = null; }
+}
+
+function copyOrderId() {
+  if (!currentOrderId) return;
+  if (typeof copyText === "function") copyText(currentOrderId, "Order ID copied");
+  else { navigator.clipboard.writeText(currentOrderId); showToast("Order ID copied"); }
+}
+
+function startCountdown(seconds) {
+  if (payTimerInt) clearInterval(payTimerInt);
+  let rem = seconds;
+  const el = document.getElementById("pmTimer");
+  const render = () => {
+    const m = String(Math.floor(rem / 60)).padStart(2, "0");
+    const s = String(rem % 60).padStart(2, "0");
+    el.textContent = `${m}:${s}`;
+  };
+  render();
+  payTimerInt = setInterval(() => {
+    rem--;
+    if (rem <= 0) {
+      clearInterval(payTimerInt);
+      el.textContent = "00:00";
+      const pill = document.getElementById("pmStatusPill");
+      pill.className = "zx-pulse-pill exp";
+      pill.innerHTML = "✕ Order Expired";
+      if (payPollInt) clearInterval(payPollInt);
+      return;
+    }
+    render();
+  }, 1000);
+}
+
+function startPolling(orderId) {
+  if (payPollInt) clearInterval(payPollInt);
+  payPollInt = setInterval(async () => {
+    try {
+      const r = await fetch(`/api/payment/status/${encodeURIComponent(orderId)}`);
+      const res = await r.json();
+      if (res.status === "success") {
+        clearInterval(payPollInt);
+        clearInterval(payTimerInt);
+        const pill = document.getElementById("pmStatusPill");
+        pill.className = "zx-pulse-pill ok";
+        pill.innerHTML = "✓ Payment Verified!";
+        if (typeof res.balance === "number") {
+          document.getElementById("walletBalanceVal").textContent = "₹" + res.balance;
+        }
+        showToast("Payment received! Wallet updated.");
+        setTimeout(() => location.reload(), 1400);
+      } else if (res.status === "expired") {
+        clearInterval(payPollInt);
+        clearInterval(payTimerInt);
+        const pill = document.getElementById("pmStatusPill");
+        pill.className = "zx-pulse-pill exp";
+        pill.innerHTML = "✕ Order Expired";
+      }
+    } catch (e) {}
+  }, 3000);
+}
+
+async function proceedAfterAgree() {
+  if (!pendingPayload) return;
+  closeTermsModal();
+  const btn = document.getElementById("fgPayBtn");
+  if (btn) btn.disabled = true;
+  openCyberLoader();
+  try {
+    const res = await apiPost("/api/payment/create", pendingPayload);
+    currentOrderId = res.order_id || "";
+    document.getElementById("pmAmount").textContent = `₹${Number(pendingPayload.amount).toFixed(2)} INR`;
+    document.getElementById("pmOrderId").textContent = currentOrderId;
+
+    const qrUrl = res.qr_url || `https://famgateway.in/api/qr-image.php?order_id=${encodeURIComponent(currentOrderId)}`;
+    document.getElementById("pmQrImg").src = qrUrl;
+    document.getElementById("pmSaveQr").href = qrUrl;
+
+    const upiBtn = document.getElementById("pmUpiBtn");
+    if (res.upi_intent && res.upi_intent.startsWith("upi://")) {
+      upiBtn.href = res.upi_intent;
+      upiBtn.style.display = "flex";
+    } else {
+      upiBtn.style.display = "none";
+    }
+
+    const pill = document.getElementById("pmStatusPill");
+    pill.className = "zx-pulse-pill";
+    pill.innerHTML = '<span class="zx-dot"></span> Waiting for payment...';
+
+    closeCyberLoader();
+    const inlineBox = document.getElementById("zxInlinePay");
+    inlineBox.classList.add("open");
+    inlineBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    startCountdown(600);
+    startPolling(currentOrderId);
+  } catch (err) {
+    closeCyberLoader();
+    showToast(err.message, true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+const fgForm = document.getElementById("fgForm");
+if (fgForm) {
+  fgForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target).entries());
+    if (!data.amount || Number(data.amount) <= 0) {
+      showToast("Enter a valid amount.", true);
+      return;
+    }
+    pendingPayload = data;
+    openTermsModal(data.amount);
+  });
+}
+</script>
+{% endblock %}
