@@ -1,7 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="ZX OM FF">
-  <rect width="120" height="120" rx="28" fill="#111622"/>
-  <rect x="4" y="4" width="112" height="112" rx="24" fill="none" stroke="#3B82F6" stroke-opacity="0.45" stroke-width="2.5"/>
-  <path d="M24 38 H56 L26 78 H56" fill="none" stroke="#F1F5F9" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M68 38 L96 78 M96 38 L68 78" fill="none" stroke="#3B82F6" stroke-width="9" stroke-linecap="round"/>
-  <rect x="34" y="92" width="52" height="4" rx="2" fill="#3B82F6" fill-opacity="0.7"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="48" fill="#070d1a"/>
+  <path d="M128 32 L208 68 V138 C208 186 174 218 128 234 C82 218 48 186 48 138 V68 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="8"/>
+  <text x="128" y="132" text-anchor="middle" fill="#f8fafc" font-family="Arial,sans-serif" font-size="60" font-weight="900">ZX</text>
+  <text x="128" y="176" text-anchor="middle" fill="#38bdf8" font-family="Arial,sans-serif" font-size="24" font-weight="800">OM FF</text>
 </svg>
