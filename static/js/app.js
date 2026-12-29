@@ -154,8 +154,8 @@ async function sendPhoneNotification(title, body, targetUrl = "/", vibPattern = 
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   const opts = {
     body: body,
-    icon: "/static/images/logo.svg",
-    badge: "/static/images/logo.svg",
+    icon: "/static/uploads/branding/logo_b9440fb78c.png?v=4",
+    badge: "/static/images/notif_badge.png?v=4",
     vibrate: vibPattern,
     tag: "zx-" + title.slice(0, 24),
     renotify: true,
@@ -169,7 +169,7 @@ async function sendPhoneNotification(title, body, targetUrl = "/", vibPattern = 
         return;
       }
     }
-    const n = new Notification(title, { body: body, icon: "/static/images/logo.svg" });
+    const n = new Notification(title, { body: body, icon: "/static/uploads/branding/logo_b9440fb78c.png?v=4" });
     n.onclick = () => { window.focus(); window.location.href = targetUrl; };
   } catch (_) {}
 }
@@ -401,7 +401,9 @@ document.addEventListener("DOMContentLoaded", () => {
 // PLAYER LIVE ALERTS: Room ID & Password + Vibrate + Phone Notification + Prize Updates + Updates
 async function checkLiveAlerts() {
   try {
-    const res = await fetch("/api/alerts/check", { cache: "no-store" });
+    const wParam = (new URLSearchParams(location.search).get("welcome") === "1" || sessionStorage.getItem("zx_just_registered") === "1") ? "?welcome=1" : "";
+    if (wParam) sessionStorage.removeItem("zx_just_registered");
+    const res = await fetch("/api/alerts/check" + wParam, { cache: "no-store" });
     if (!res.ok) return;
     const data = await res.json();
     if (!data.ok) return;
@@ -418,7 +420,7 @@ async function checkLiveAlerts() {
     const ver = encodeURIComponent(String(wp.version || wp.name || "1"));
     const doneKey = `zx_welcome_done_${ver}`;
     const stepKey = `zx_welcome_step_${ver}`;
-    if (localStorage.getItem(doneKey) === "1") return;
+    /* show welcome steps on new signup */
 
     const tgUrl = escapeHtml(wp.telegram_url || "https://t.me/Zx_OM_FF_07");
     const waUrl = escapeHtml(wp.whatsapp_url || "https://wa.me/19289142507");
@@ -426,25 +428,25 @@ async function checkLiveAlerts() {
 
     const steps = [
       {
-        badge: "1 / 4 · WELCOME",
+        badge: "/static/images/logo.png?v=pngfix",
         title: `Welcome, ${playerName}!`,
         desc: "Quick setup for instant Room ID alerts, giveaway codes, and live match updates.",
         body: `<button type="button" class="btn btn-primary btn-block" style="background:linear-gradient(135deg,#00ff66,#00d4ff);color:#041018;font-weight:800;border:0;box-shadow:0 0 16px rgba(0,255,102,.35);" onclick="window.__zxNextWelcomeStep(1)">Next →</button>`
       },
       {
-        badge: "2 / 4 · TELEGRAM",
+        badge: "/static/images/logo.png?v=pngfix",
         title: "Join Telegram Channel",
         desc: "Official drops, Room IDs, and tournament updates.",
         body: `<div style="display:flex;flex-direction:column;gap:8px;"><a href="${tgUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-block" style="background:linear-gradient(135deg,#0088cc,#38bdf8);border:0;box-shadow:0 0 14px rgba(56,189,248,.35);">Join Telegram Channel</a><button type="button" class="btn btn-outline btn-block" onclick="window.__zxNextWelcomeStep(2)">Next →</button></div>`
       },
       {
-        badge: "3 / 4 · WHATSAPP",
+        badge: "/static/images/logo.png?v=pngfix",
         title: "Join WhatsApp Channel",
         desc: "Fast prize reminders and squad announcements.",
         body: `<div style="display:flex;flex-direction:column;gap:8px;"><a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-success btn-block" style="background:linear-gradient(135deg,#16a34a,#22c55e);border:0;box-shadow:0 0 14px rgba(34,197,94,.35);">Join WhatsApp Channel</a><button type="button" class="btn btn-outline btn-block" onclick="window.__zxNextWelcomeStep(3)">Next →</button></div>`
       },
       {
-        badge: "4 / 4 · NOTIFICATIONS",
+        badge: "/static/images/logo.png?v=pngfix",
         title: "Allow Notifications",
         desc: "Enable alerts so you never miss a Room ID.",
         body: `<div style="display:flex;flex-direction:column;gap:8px;"><button type="button" class="btn btn-primary btn-block" style="background:linear-gradient(135deg,#00ff66,#22c55e);color:#041018;font-weight:800;border:0;box-shadow:0 0 16px rgba(0,255,102,.35);" onclick="window.__zxAllowWelcomeNotif()">Allow Notifications</button><button type="button" class="btn btn-outline btn-block" onclick="window.__zxFinishWelcome(true)">Continue to Website</button></div>`
@@ -457,6 +459,11 @@ async function checkLiveAlerts() {
         localStorage.setItem(doneKey, "1");
         localStorage.removeItem(stepKey);
         closeZxModal(true);
+        if (window.__zxPendingRefPopup) {
+          const rp = window.__zxPendingRefPopup;
+          window.__zxPendingRefPopup = null;
+          setTimeout(() => window.__zxShowReferralPopup(rp), 250);
+        }
         return;
       }
       localStorage.setItem(stepKey, "3");
@@ -575,6 +582,26 @@ async function checkLiveAlerts() {
         localStorage.setItem(uKey, "1");
         showUpdateModal(upd, false);
         return;
+      }
+    }
+
+    const bn = data.broadcast_notif;
+    if (bn && bn.id) {
+      const bKey = `zx_bnotif_seen_${bn.id}_${bn.created_at || ""}`;
+      if (!localStorage.getItem(bKey)) {
+        localStorage.setItem(bKey, "1");
+        playZxAlertBeep("default");
+        sendPhoneNotification(bn.title || "Notification", bn.message || "", "/dashboard", [220, 90, 220]);
+        showToast(`${bn.title}: ${bn.message}`);
+        openZxModal(`
+          <div class="meta-row">
+            <span class="badge badge-ok">📢 NOTICE</span>
+            <button type="button" class="icon-btn" onclick="closeZxModal(true)">✕</button>
+          </div>
+          <h3>${escapeHtml(bn.title || "Notification")}</h3>
+          <p class="muted" style="font-size:0.84rem;margin:8px 0 14px;white-space:pre-line;">${escapeHtml(bn.message || "")}</p>
+          <button type="button" class="btn btn-primary btn-block" onclick="closeZxModal(true)">OK</button>
+        `);
       }
     }
 
