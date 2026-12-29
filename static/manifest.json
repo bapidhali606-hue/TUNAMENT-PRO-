@@ -1,15 +1,17 @@
 {
+  "id": "/",
   "name": "ZX OM FF Esports",
   "short_name": "ZX OM FF",
+  "description": "ZX OM FF esports dashboard",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0B0E14",
   "theme_color": "#0B0E14",
   "icons": [
-    {
-      "src": "/static/images/logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
-    }
+    { "src": "/static/images/zx-icon-192.png?v=4", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/images/zx-icon-512.png?v=4", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/images/zx-icon-512.png?v=4", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/static/images/zx-icon-monochrome.png?v=4", "sizes": "96x96", "type": "image/png", "purpose": "monochrome" }
   ]
 }
