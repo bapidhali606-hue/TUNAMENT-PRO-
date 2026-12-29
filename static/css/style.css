@@ -330,6 +330,9 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
   transition: color 0.15s, background 0.15s;
 }
 .bottom-nav a .ico { font-size: 1.08rem; line-height: 1.1; }
+.bottom-nav .zx-nav-svg { width: 19px; height: 19px; }
+.bottom-nav .nav-ico { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.bottom-nav a { gap: 3px; }
 .bottom-nav a.active { color: var(--accent); background: var(--accent-soft); }
 
 .meta-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
