@@ -58,9 +58,6 @@
       
       
       
-      <a href="/admin/onboarding?focus=new_user"><span class="nav-ico">✨</span><span>NEW USER</span></a>
-      <a href="/admin/onboarding?focus=telegram"><span class="nav-ico">✈️</span><span>Telegram Link</span></a>
-      <a href="/admin/onboarding?focus=whatsapp"><span class="nav-ico">💬</span><span>WhatsApp Link</span></a>
       <a href="/admin/settings" class="icon-btn" title="Settings" aria-label="Settings">⚙️</a>
       <a href="/" class="btn btn-outline btn-sm">Site</a>
     </div>
@@ -79,6 +76,7 @@
       <a href="/admin" class="{{ 'active' if admin_page=='dashboard' else '' }}"><span class="nav-ico">📊</span><span>Dashboard</span></a>
       <a href="/admin/find-id" class="{{ 'active' if admin_page=='find_id' else '' }}"><span class="nav-ico">🔍</span><span>Find ID</span></a>
       <a href="/admin/users" class="{{ 'active' if admin_page=='users' else '' }}"><span class="nav-ico">👥</span><span>Users</span></a>
+      <a href="/admin/onboarding?focus=new_user" class="{{ 'active' if admin_page=='onboarding' else '' }}"><span class="nav-ico">✨</span><span>NEW USER</span></a>
       <a href="/admin/tournaments" class="{{ 'active' if admin_page=='tournaments' else '' }}"><span class="nav-ico">🏆</span><span>Tournaments</span></a>
       <a href="/admin/participants" class="{{ 'active' if admin_page=='participants' else '' }}"><span class="nav-ico">🎮</span><span>Participants</span></a>
       <a href="/admin/claims" class="{{ 'active' if admin_page=='claims' else '' }}">
@@ -89,6 +87,7 @@
       <a href="/admin/results" class="{{ 'active' if admin_page=='results' else '' }}"><span class="nav-ico">🥇</span><span>Match Results</span></a>
       <a href="/admin/wallet" class="{{ 'active' if admin_page=='wallet' else '' }}"><span class="nav-ico">💳</span><span>Wallet</span></a>
       <a href="/admin/rewards" class="{{ 'active' if admin_page=='rewards' else '' }}"><span class="nav-ico">🎁</span><span>Rewards</span></a>
+      <a href="/admin/referrals" class="{{ 'active' if admin_page=='referrals' else '' }}"><span class="nav-ico">🔗</span><span>Referrals</span></a>
       <a href="/admin/tasks" class="{{ 'active' if admin_page=='tasks' else '' }}"><span class="nav-ico">✅</span><span>Tasks</span></a>
       <a href="/admin/tickets" class="{{ 'active' if admin_page=='tickets' else '' }}"><span class="nav-ico">🎫</span><span>Support Tickets</span></a>
       <a href="/admin/notifications" class="{{ 'active' if admin_page=='notifications' else '' }}"><span class="nav-ico">🔔</span><span>Notifications</span></a>
@@ -110,7 +109,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  <script src="/static/js/app.js?v=11"></script>
+  <script src="/static/js/app.js?v=12"></script>
   <script>
     function toggleAdminMenu(forceState) {
       const drawer = document.getElementById("adminDrawer");

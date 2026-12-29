@@ -1,0 +1,107 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="card anim-in" style="margin-bottom:14px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+    <div>
+      <h2 style="margin:0;">🎁 Referral System Control</h2>
+      <p class="muted" style="margin:2px 0 0;font-size:0.8rem;">Edit referral coins, invite link base URL, and share message</p>
+    </div>
+    <a href="/refer" target="_blank" class="btn btn-outline btn-sm">Preview Page ↗</a>
+  </div>
+
+  <div class="grid grid-2" style="gap:10px;margin-bottom:14px;">
+    <div style="padding:12px;border-radius:12px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);text-align:center;">
+      <div style="font-size:1.4rem;font-weight:900;color:#38bdf8;">{{ total_refs }}</div>
+      <div class="muted" style="font-size:0.74rem;">Total Referrals</div>
+    </div>
+    <div style="padding:12px;border-radius:12px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);text-align:center;">
+      <div style="font-size:1.4rem;font-weight:900;color:#fbbf24;">{{ total_coins_paid }}</div>
+      <div class="muted" style="font-size:0.74rem;">Total Coins Paid</div>
+    </div>
+  </div>
+
+  <form id="adminRefForm">
+    <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;cursor:pointer;">
+      <input type="checkbox" name="referral_enabled" value="1" {% if ref_cfg.enabled %}checked{% endif %} style="width:18px;height:18px;">
+      <span><b>Enable Referral System</b></span>
+    </label>
+
+    <div class="grid grid-2" style="gap:10px;">
+      <div>
+        <label>Referrer Bonus Coins</label>
+        <input class="input" type="number" min="0" name="referral_referrer_coins" value="{{ ref_cfg.referrer_coins }}" required>
+      </div>
+      <div>
+        <label>New User Bonus Coins</label>
+        <input class="input" type="number" min="0" name="referral_new_user_coins" value="{{ ref_cfg.new_user_coins }}" required>
+      </div>
+    </div>
+
+    
+    <label>Max Users Per Referral Code <span class="muted" style="font-weight:400;">(0 = Unlimited)</span></label>
+    <input class="input" type="number" min="0" name="referral_max_uses_per_user" value="{{ ref_cfg.max_uses or 0 }}" placeholder="e.g. 5 or 10 (0 = Unlimited)">
+
+    <label>Custom Invite Base URL <span class="muted" style="font-weight:400;">(Optional — leave blank to use current site URL)</span></label>
+    <input class="input" type="url" name="referral_base_url" value="{{ ref_cfg.base_url }}" placeholder="https://your-domain.com">
+
+    <label>Referral Page Title</label>
+    <input class="input" name="referral_title" value="{{ ref_cfg.title }}" placeholder="Refer & Earn Coins">
+
+    <label>Referral Page Subtitle</label>
+    <input class="input" name="referral_subtitle" value="{{ ref_cfg.subtitle }}" placeholder="Share your link with friends & both get bonus coins!">
+
+    <label>Share Message Template <span class="muted" style="font-weight:400;">(Use {code}, {coins}, {link})</span></label>
+    <textarea class="input" name="referral_share_text" rows="3" style="resize:vertical;">{{ ref_cfg.share_text }}</textarea>
+
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top:8px;">Save Referral Settings</button>
+  </form>
+</div>
+
+<div class="card anim-in">
+  <h3 style="margin:0 0 10px;">Recent Referral Logs</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
+      <thead>
+        <tr style="text-align:left;border-bottom:1px solid rgba(148,163,184,0.2);">
+          <th style="padding:8px 6px;">Date</th>
+          <th style="padding:8px 6px;">Referrer</th>
+          <th style="padding:8px 6px;">New User</th>
+          <th style="padding:8px 6px;">Code</th>
+          <th style="padding:8px 6px;">Coins</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr style="border-bottom:1px solid rgba(148,163,184,0.12);">
+          <td style="padding:8px 6px;" class="muted">{{ r.created_at.strftime('%d %b %Y') if r.created_at else '' }}</td>
+          <td style="padding:8px 6px;"><b>{{ r.referrer.full_name if r.referrer else '-' }}</b></td>
+          <td style="padding:8px 6px;">{{ r.referred.full_name if r.referred else '-' }}</td>
+          <td style="padding:8px 6px;color:#38bdf8;font-family:monospace;">{{ r.referral_code }}</td>
+          <td style="padding:8px 6px;color:#4ade80;">+{{ r.referrer_coins }} / +{{ r.referred_coins }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="padding:12px;text-align:center;" class="muted">No referrals recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("adminRefForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const data = Object.fromEntries(fd.entries());
+  if (!e.target.querySelector('[name="referral_enabled"]').checked) {
+    data.referral_enabled = "0";
+  }
+  try {
+    const res = await apiPost("/api/admin/referrals/save", data);
+    showToast(res.message);
+  } catch (err) {
+    showToast(err.message, true);
+  }
+});
+</script>
+{% endblock %}

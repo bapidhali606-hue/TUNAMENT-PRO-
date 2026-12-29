@@ -13,7 +13,11 @@
     <div><label>Slots</label><input class="input" type="number" min="2" name="total_slots" id="t_slots" value="48" required></div>
     <div><label>Entry Fee (₹)</label><input class="input" type="number" min="0" name="entry_fee" id="t_fee" value="10" required></div>
     <div><label>Per Kill Reward (₹)</label><input class="input" type="number" min="0" name="per_kill_reward" id="t_per_kill" value="5" required></div>
-    <div><label>Prize Pool (₹)</label><input class="input" type="number" min="0" name="prize_pool" id="t_prize" value="350" required></div>
+    <div>
+      <label>Prize Pool (₹)</label>
+      <input class="input" type="number" min="0" name="prize_pool" id="t_prize" value="350" required style="margin-bottom:6px;">
+      <input class="input" name="prize_pool_note" id="t_prize_note" maxlength="300" placeholder="Prize Pool Note (e.g. 1st ₹30, 2nd ₹20)" style="margin:0;font-size:0.78rem;">
+    </div>
     <div><label>Status</label><select name="status" id="t_status"><option>Active</option><option>Live</option><option>Completed</option><option>Cancelled</option></select></div>
     <div><label>Room ID (sends alert + vibrate)</label><input class="input" name="room_id" id="t_rid" placeholder="Enter room ID to notify players"></div>
     <div><label>Room Password</label><input class="input" name="room_password" id="t_rpass" placeholder="Enter room password"></div>
@@ -28,6 +32,30 @@
       </div>
       <img id="t_banner_preview" src="" alt="Banner Preview" style="display:none;width:100%;max-height:150px;object-fit:cover;border-radius:12px;margin-top:8px;border:1px solid rgba(56,189,248,0.3);">
     </div>
+        <div style="grid-column:1 / -1;border:1px solid rgba(56,189,248,0.28);border-radius:14px;padding:12px;background:rgba(15,23,42,0.62);margin-bottom:6px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div style="font-size:0.84rem;font-weight:800;color:#e2e8f0;display:flex;align-items:center;gap:6px;">
+          <span>👥 Player Manager</span>
+          <span id="pmCountBadge" style="font-size:0.7rem;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,0.16);color:#38bdf8;">0 Added</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-primary btn-sm" id="pmAddRowBtn" style="min-width:38px;font-weight:900;" title="Add Player Row">+</button>
+          <button type="button" class="btn btn-outline btn-sm" id="pmToggleListBtn" style="min-width:38px;font-weight:900;" title="Show / Manage All Players">−</button>
+        </div>
+      </div>
+
+      <div id="pmRowsWrap" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+      <div id="pmSaveRowsBar" style="display:none;margin-top:8px;">
+        <button type="button" class="btn btn-primary btn-sm btn-block" id="pmSaveBulkBtn">Save Added Players</button>
+      </div>
+
+      <div id="pmAllPlayersWrap" style="display:none;margin-top:10px;border-top:1px solid rgba(148,163,184,0.18);padding-top:10px;">
+        <div style="font-size:0.76rem;color:#94a3b8;margin-bottom:6px;">All Joined Players (Edit / Delete)</div>
+        <div id="pmAllPlayersList" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+    </div>
+
     <div style="grid-column:1 / -1;"><label>Rules (optional)</label><input class="input" name="rules" id="t_rules" placeholder="No hacks, no teaming, no emulators. Upload screenshot to claim prize."></div>
     <div style="display:flex;gap:6px;align-items:end;grid-column:1 / -1;flex-wrap:wrap;">
       <button class="btn btn-primary" style="min-width:170px;">Save &amp; Push Changes</button>
@@ -42,7 +70,7 @@
     <thead><tr><th>ID</th><th>Title</th><th>Time</th><th>Fee / Kill / Prize</th><th>Slots</th><th>Status</th><th>Room ID</th><th>Actions</th></tr></thead>
     <tbody>
       {% for t in tournaments %}
-      {% set payload = {"id":t.id,"title":t.title,"game":t.game,"mode":t.mode,"map_name":t.map_name,"start_datetime":t.start_datetime,"total_slots":t.total_slots,"entry_fee":t.entry_fee,"per_kill_reward":t.per_kill_reward,"prize_pool":t.prize_pool,"status":t.status,"room_id":t.room_id or "","room_password":t.room_password or "","rules":t.rules or "","banner_url":t.banner_url or ""} %}
+      {% set payload = {"id":t.id,"title":t.title,"game":t.game,"mode":t.mode,"map_name":t.map_name,"start_datetime":t.start_datetime,"total_slots":t.total_slots,"entry_fee":t.entry_fee,"per_kill_reward":t.per_kill_reward,"prize_pool":t.prize_pool,"status":t.status,"room_id":t.room_id or "","room_password":t.room_password or "","rules":t.rules or "","banner_url":t.banner_url or "","prize_pool_note":(prize_notes.get(t.id|string) if prize_notes is defined else "") or ""} %}
       <tr>
         <td class="num muted">#{{ t.id }}</td>
         <td><strong>{{ t.title }}</strong><br><small class="subtle">{{ t.game }} · {{ t.mode }}</small></td>
@@ -65,94 +93,221 @@
 {% endblock %}
 {% block scripts %}
 <script>
-document.querySelectorAll(".edit-tour-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const t = JSON.parse(btn.dataset.tour);
-    document.getElementById("formHeading").textContent = "Edit Tournament #" + t.id;
-    document.getElementById("t_id").value = t.id;
-    document.getElementById("t_title").value = t.title;
-    document.getElementById("t_game").value = t.game;
-    document.getElementById("t_mode").value = t.mode;
-    document.getElementById("t_map").value = t.map_name;
-    document.getElementById("t_time").value = t.start_datetime;
-    document.getElementById("t_slots").value = t.total_slots;
-    document.getElementById("t_fee").value = t.entry_fee;
-    document.getElementById("t_per_kill").value = t.per_kill_reward ?? 0;
-    document.getElementById("t_prize").value = t.prize_pool;
-    document.getElementById("t_status").value = t.status;
-    document.getElementById("t_rid").value = t.room_id;
-    document.getElementById("t_rpass").value = t.room_password;
-    document.getElementById("t_rules").value = t.rules;
-    document.getElementById("t_banner").value = t.banner_url || "";
-    updateBannerPreview(t.banner_url || "");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
-});
+(function(){
+  const rowsWrap = document.getElementById("pmRowsWrap");
+  const saveBar = document.getElementById("pmSaveRowsBar");
+  const listWrap = document.getElementById("pmAllPlayersWrap");
+  const listBox = document.getElementById("pmAllPlayersList");
+  const countBadge = document.getElementById("pmCountBadge");
+  const addBtn = document.getElementById("pmAddRowBtn");
+  const toggleBtn = document.getElementById("pmToggleListBtn");
+  const saveBulkBtn = document.getElementById("pmSaveBulkBtn");
 
-document.querySelectorAll(".del-tour-btn").forEach(btn => {
-  btn.addEventListener("click", async () => {
-    if (!confirm("Delete this tournament?")) return;
-    try { const res = await apiPost("/api/admin/tournament/delete", { id: btn.dataset.id }); showToast(res.message); setTimeout(() => location.reload(), 600); }
-    catch (err) { showToast(err.message, true); }
-  });
-});
-
-function resetForm() {
-  document.getElementById("formHeading").textContent = "Create / Edit Tournament";
-  document.getElementById("t_id").value = "";
-  document.getElementById("tForm").reset();
-  updateBannerPreview("");
-}
-
-document.getElementById("tForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  try {
-    const res = await apiPost("/api/admin/tournament/save", Object.fromEntries(new FormData(e.target).entries()));
-    showToast(res.message);
-    setTimeout(() => location.reload(), 800);
-  } catch (err) { showToast(err.message, true); }
-});
-
-function updateBannerPreview(url) {
-  const img = document.getElementById("t_banner_preview");
-  if (!img) return;
-  if (url && url.trim()) {
-    img.src = url.trim();
-    img.style.display = "block";
-  } else {
-    img.src = "";
-    img.style.display = "none";
+  function esc(v) {
+    return String(v ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
   }
-}
-const bUrlEl = document.getElementById("t_banner");
-if (bUrlEl) bUrlEl.addEventListener("input", () => updateBannerPreview(bUrlEl.value));
 
-const bFileEl = document.getElementById("t_banner_file");
-if (bFileEl) {
-  bFileEl.addEventListener("change", async () => {
-    const file = bFileEl.files && bFileEl.files[0];
-    if (!file) return;
-    const fd = new FormData();
-    fd.append("banner", file);
+  function addPlayerRow() {
+    if (!rowsWrap) return;
+    const row = document.createElement("div");
+    row.className = "pm-row";
+    row.style.cssText = "display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:center;padding:8px;border-radius:10px;background:rgba(2,6,23,0.55);border:1px solid rgba(148,163,184,0.18);";
+    row.innerHTML = `
+      <input class="input pm-acc" inputmode="numeric" placeholder="Account ID" style="margin:0;padding:7px 8px;font-size:0.78rem;">
+      <input class="input pm-uid" inputmode="numeric" placeholder="Game UID" style="margin:0;padding:7px 8px;font-size:0.78rem;">
+      <input class="input pm-name" placeholder="Game Name" style="margin:0;padding:7px 8px;font-size:0.78rem;">
+      <button type="button" class="btn btn-danger btn-sm pm-del-row" style="padding:6px 9px;">✕</button>
+    `;
+    const uidInp = row.querySelector(".pm-uid");
+    uidInp.addEventListener("input", () => { uidInp.value = uidInp.value.replace(/[^0-9]/g, ""); });
+    row.querySelector(".pm-del-row").addEventListener("click", () => {
+      row.remove();
+      if (saveBar) saveBar.style.display = rowsWrap.children.length ? "block" : "none";
+    });
+    rowsWrap.appendChild(row);
+    if (saveBar) saveBar.style.display = "block";
+  }
+
+  async function loadPlayers(tid, forceOpen) {
+    if (!tid || !countBadge) return;
     try {
-      const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
-      const r = await fetch("/api/admin/tournament/upload-banner", {
-        method: "POST",
-        headers: csrf ? { "X-CSRF-Token": csrf } : {},
-        body: fd,
-      });
-      const res = await r.json();
-      if (!r.ok || !res.ok) throw new Error(res.error || "Upload failed");
-      document.getElementById("t_banner").value = res.banner_url;
-      updateBannerPreview(res.banner_url);
-      showToast("Banner photo uploaded!");
-    } catch (err) {
-      showToast(err.message, true);
-    } finally {
-      bFileEl.value = "";
-    }
-  });
-}
+      const r = await fetch(`/api/admin/tournament/${encodeURIComponent(tid)}/players`, { cache: "no-store" });
+      const data = await r.json();
+      if (!r.ok || !data.ok) return;
+      countBadge.textContent = `${data.joined_count}/${data.total_slots} Joined`;
+      if (forceOpen && listWrap) listWrap.style.display = "block";
+      if (!listBox) return;
+      if (!data.players || !data.players.length) {
+        listBox.innerHTML = `<div class="muted" style="font-size:0.78rem;">No players joined yet.</div>`;
+        return;
+      }
+      listBox.innerHTML = data.players.map(p => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:rgba(2,6,23,0.55);border:1px solid rgba(148,163,184,0.16);font-size:0.78rem;">
+          <div>
+            <b>${esc(p.game_name)}</b>
+            <div class="muted" style="font-size:0.72rem;">ID: ${esc(p.account_code)} · UID: ${esc(p.game_uid)}</div>
+          </div>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="btn btn-outline btn-sm pm-edit-p" data-id="${p.id}" data-name="${esc(p.game_name)}" data-uid="${esc(p.game_uid)}">Edit</button>
+            <button type="button" class="btn btn-danger btn-sm pm-del-p" data-id="${p.id}">Delete</button>
+          </div>
+        </div>
+      `).join("");
 
+      listBox.querySelectorAll(".pm-edit-p").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const newName = prompt("Game Name:", btn.dataset.name);
+          if (newName === null) return;
+          const newUid = prompt("Game UID (numbers only):", btn.dataset.uid);
+          if (newUid === null) return;
+          try {
+            const res = await apiPost("/api/admin/tournament/player/update", {
+              id: btn.dataset.id, game_name: newName.trim(), game_uid: newUid.replace(/[^0-9]/g, "")
+            });
+            showToast(res.message);
+            loadPlayers(tid, true);
+          } catch (err) { showToast(err.message, true); }
+        });
+      });
+
+      listBox.querySelectorAll(".pm-del-p").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Remove this player from tournament?")) return;
+          try {
+            const res = await apiPost("/api/admin/tournament/player/delete", { id: btn.dataset.id });
+            showToast(res.message);
+            loadPlayers(tid, true);
+          } catch (err) { showToast(err.message, true); }
+        });
+      });
+    } catch (_) {}
+  }
+
+  if (addBtn) addBtn.addEventListener("click", addPlayerRow);
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      const tid = document.getElementById("t_id")?.value;
+      if (!tid) return showToast("Age tournament-er Edit / Room tap korun.", true);
+      if (!listWrap) return;
+      const opening = listWrap.style.display === "none";
+      listWrap.style.display = opening ? "block" : "none";
+      if (opening) loadPlayers(tid, true);
+    });
+  }
+
+  if (saveBulkBtn) {
+    saveBulkBtn.addEventListener("click", async () => {
+      const tid = document.getElementById("t_id")?.value;
+      if (!tid) return showToast("Age tournament edit/select korun.", true);
+      const players = [...rowsWrap.querySelectorAll(".pm-row")].map(r => ({
+        account_id: r.querySelector(".pm-acc").value.trim(),
+        game_uid: r.querySelector(".pm-uid").value.trim(),
+        game_name: r.querySelector(".pm-name").value.trim(),
+      }));
+      try {
+        const res = await apiPost(`/api/admin/tournament/${encodeURIComponent(tid)}/players/bulk-add`, { players });
+        showToast(res.message);
+        rowsWrap.innerHTML = "";
+        if (saveBar) saveBar.style.display = "none";
+        loadPlayers(tid, true);
+      } catch (err) { showToast(err.message, true); }
+    });
+  }
+
+  document.querySelectorAll(".edit-tour-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const t = JSON.parse(btn.dataset.tour);
+      document.getElementById("formHeading").textContent = "Edit Tournament #" + t.id;
+      document.getElementById("t_id").value = t.id;
+      document.getElementById("t_title").value = t.title;
+      document.getElementById("t_game").value = t.game;
+      document.getElementById("t_mode").value = t.mode;
+      document.getElementById("t_map").value = t.map_name;
+      document.getElementById("t_time").value = t.start_datetime;
+      document.getElementById("t_slots").value = t.total_slots;
+      document.getElementById("t_fee").value = t.entry_fee;
+      document.getElementById("t_per_kill").value = t.per_kill_reward ?? 0;
+      document.getElementById("t_prize").value = t.prize_pool;
+      document.getElementById("t_status").value = t.status;
+      document.getElementById("t_rid").value = t.room_id;
+      document.getElementById("t_rpass").value = t.room_password;
+      document.getElementById("t_rules").value = t.rules;
+      document.getElementById("t_banner").value = t.banner_url || "";
+      if (typeof updateBannerPreview === "function") updateBannerPreview(t.banner_url || "");
+      loadPlayers(t.id, false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+
+  document.querySelectorAll(".del-tour-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      if (!confirm("Delete this tournament?")) return;
+      try { const res = await apiPost("/api/admin/tournament/delete", { id: btn.dataset.id }); showToast(res.message); setTimeout(() => location.reload(), 600); }
+      catch (err) { showToast(err.message, true); }
+    });
+  });
+
+  window.resetForm = function() {
+    document.getElementById("formHeading").textContent = "Create / Edit Tournament";
+    document.getElementById("t_id").value = "";
+    document.getElementById("tForm").reset();
+    if (rowsWrap) rowsWrap.innerHTML = "";
+    if (saveBar) saveBar.style.display = "none";
+    if (listWrap) listWrap.style.display = "none";
+    if (countBadge) countBadge.textContent = "0 Added";
+    if (typeof updateBannerPreview === "function") updateBannerPreview("");
+  };
+
+  document.getElementById("tForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const res = await apiPost("/api/admin/tournament/save", Object.fromEntries(new FormData(e.target).entries()));
+      showToast(res.message);
+      setTimeout(() => location.reload(), 800);
+    } catch (err) { showToast(err.message, true); }
+  });
+
+  function updateBannerPreview(url) {
+    const img = document.getElementById("t_banner_preview");
+    if (!img) return;
+    if (url && url.trim()) {
+      img.src = url.trim();
+      img.style.display = "block";
+    } else {
+      img.src = "";
+      img.style.display = "none";
+    }
+  }
+  const bUrlEl = document.getElementById("t_banner");
+  if (bUrlEl) bUrlEl.addEventListener("input", () => updateBannerPreview(bUrlEl.value));
+
+  const bFileEl = document.getElementById("t_banner_file");
+  if (bFileEl) {
+    bFileEl.addEventListener("change", async () => {
+      const file = bFileEl.files && bFileEl.files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append("banner", file);
+      try {
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+        const r = await fetch("/api/admin/tournament/upload-banner", {
+          method: "POST",
+          headers: csrf ? { "X-CSRF-Token": csrf } : {},
+          body: fd,
+        });
+        const res = await r.json();
+        if (!r.ok || !res.ok) throw new Error(res.error || "Upload failed");
+        document.getElementById("t_banner").value = res.banner_url;
+        updateBannerPreview(res.banner_url);
+        showToast("Banner photo uploaded!");
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        bFileEl.value = "";
+      }
+    });
+  }
+})();
 </script>
 {% endblock %}

@@ -22,7 +22,7 @@
       <tr>
         <td><strong>{{ n.title }}</strong></td>
         <td class="muted">{{ n.message }}</td>
-        <td class="subtle">{{ n.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td class="subtle">{{ (n.created_at + timedelta(hours=5, minutes=30)).strftime('%Y-%m-%d %H:%M') if n.created_at else '-' }}</td>
         <td><button type="button" class="btn btn-danger btn-sm del-n-btn" data-id="{{ n.id }}">Delete</button></td>
       </tr>
       {% else %}

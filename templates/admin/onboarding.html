@@ -1,5 +1,18 @@
 {% extends "admin/base_admin.html" %}
 {% block content %}
+
+<div class="card cyber-card anim-in" style="margin-bottom:12px;">
+  <h3 style="margin:0 0 4px;">⏱️ Popup Repeat Interval (Koto Din Porpor Asbe)</h3>
+  <p class="section-sub" style="margin-bottom:10px;">Default <b>2</b> din. <b>0</b> dile protibar asbe.</p>
+  <form id="obCooldownForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;">
+    <div style="flex:1;min-width:160px;">
+      <label style="margin-bottom:4px;">Cooldown Days</label>
+      <input class="input" type="number" min="0" max="365" name="onboarding_cooldown_days" id="ob_cooldown_days" value="{{ cfg.onboarding_cooldown_days or 2 }}" style="margin:0;">
+    </div>
+    <button class="btn btn-primary" style="height:40px;">Save Days</button>
+  </form>
+</div>
+
 <div class="card cyber-card anim-in">
   <h3 id="obHeading" style="margin-bottom:4px;">✨ NEW USER — Add / Edit Onboarding Step</h3>
   <p class="section-sub" style="margin-bottom:10px;">Manage Welcome, Telegram Channel Link, WhatsApp Channel Link, Notification Allow, or add unlimited extra steps.</p>

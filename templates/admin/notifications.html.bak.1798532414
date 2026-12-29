@@ -1,0 +1,49 @@
+{% extends "admin/base_admin.html" %}
+{% block content %}
+<div class="card anim-in">
+  <h3 style="margin-bottom:10px;">Send Notification</h3>
+  <form id="nForm">
+    <label>Recipient</label>
+    <select name="user_id">
+      <option value="">All Users (Broadcast)</option>
+      {% for u in users %}<option value="{{ u.id }}">{{ u.full_name }}</option>{% endfor %}
+    </select>
+    <label>Title</label><input class="input" name="title" required placeholder="Short title">
+    <label>Message</label><textarea name="message" rows="2" required placeholder="Notice details"></textarea>
+    <button class="btn btn-primary">Send Notification</button>
+  </form>
+</div>
+<div class="card table-wrap anim-in delay-1">
+  <h3 style="margin-bottom:8px;">History</h3>
+  <table>
+    <thead><tr><th>Title</th><th>Message</th><th>Date</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for n in notifs %}
+      <tr>
+        <td><strong>{{ n.title }}</strong></td>
+        <td class="muted">{{ n.message }}</td>
+        <td class="subtle">{{ n.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td><button type="button" class="btn btn-danger btn-sm del-n-btn" data-id="{{ n.id }}">Delete</button></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">No notifications sent.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("nForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try { const res = await apiPost("/api/admin/notifications/send", Object.fromEntries(new FormData(e.target).entries())); showToast(res.message); setTimeout(() => location.reload(), 650); }
+  catch (err) { showToast(err.message, true); }
+});
+document.querySelectorAll(".del-n-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    try { const res = await apiPost("/api/admin/notifications/delete", { id: btn.dataset.id }); showToast(res.message); setTimeout(() => location.reload(), 600); }
+    catch (err) { showToast(err.message, true); }
+  });
+});
+</script>
+{% endblock %}
