@@ -1,3 +1,4 @@
+from pathlib import Path
 import random
 import hashlib
 import hmac
@@ -9,7 +10,7 @@ import secrets
 import time
 import uuid
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 from urllib.parse import urlparse
 
@@ -28,6 +29,7 @@ from werkzeug.utils import secure_filename
 
 from config import Config
 from models import (
+    ReferralRecord,
     LeaderboardEntry,
     Admin, AuditLog, DepositRequest, MatchResult, Notification, PaymentOrder,
     PlatformSetting, PrizeClaim, Reward, RewardClaim, SupportReply, SupportTicket, Task,
@@ -66,6 +68,10 @@ def ensure_schema_migrations():
             ("game_uid", "VARCHAR(40) NOT NULL DEFAULT ''"),
             ("game_name", "VARCHAR(80) NOT NULL DEFAULT ''"),
         ],
+        "users": [
+            ("referral_code", "VARCHAR(24)"),
+            ("referred_by_id", "INTEGER"),
+        ],
     }
     with db.engine.begin() as conn:
         for table, cols in migrations.items():
@@ -78,9 +84,9 @@ def ensure_schema_migrations():
         
 
 SECRET_SETTING_KEYS = {"famgateway_key"}
-INT_SETTING_KEYS = set()
+INT_SETTING_KEYS = {"referral_referrer_coins", "referral_new_user_coins"}
 FLOAT_SETTING_KEYS = {"daily_checkin_pts", "welcome_pts"}
-URL_SETTING_KEYS = {"whatsapp_url", "telegram_url", "logo_url", "loader_logo_url", "update_primary_url"}
+URL_SETTING_KEYS = {"whatsapp_url", "telegram_url", "logo_url", "loader_logo_url", "update_primary_url", "referral_base_url"}
 ALLOWED_SETTING_KEYS = {
     "platform_name", "brand_name", "platform_tagline", "logo_url", "loader_logo_url", "whatsapp_url",
     "telegram_url", "support_email", "maintenance_mode", "free_reward_currency", "coins_per_rupee", "coin_exchange_enabled", "claim_prize_enabled", "free_rewards_enabled",
@@ -88,6 +94,8 @@ ALLOWED_SETTING_KEYS = {
     "famgateway_url", "famgateway_key",
     "update_enabled", "update_version", "update_title", "update_message",
     "update_primary_url", "update_force", "update_revision",
+    "onboarding_cooldown_days", "referral_enabled", "referral_referrer_coins", "referral_new_user_coins", "referral_max_uses_per_user",
+    "referral_base_url", "referral_share_text", "referral_title", "referral_subtitle",
 }
 VALID_TOUR_STATUSES = {"Active", "Live", "Completed", "Cancelled"}
 VALID_TICKET_STATUSES = {"open", "answered", "closed"}
@@ -530,11 +538,28 @@ def api_alerts_check():
                 "telegram_url": get_settings_dict().get("telegram_url", "https://t.me/Zx_OM_FF_07"),
                 "whatsapp_url": get_settings_dict().get("whatsapp_url", "https://wa.me/19289142507"),
             }
-            if current_user.is_authenticated and session.pop("zx_welcome_popup", False)
+            if current_user.is_authenticated and (
+                session.pop("zx_welcome_popup", False) or request.args.get("welcome") == "1"
+            )
+            else None
+        ),
+        "referral_popup": (
+            session.pop("zx_referral_popup", None)
+            if current_user.is_authenticated
             else None
         ),
         "room_alerts": room_alerts,
         "claim_updates": claim_updates,
+        "broadcast_notif": (
+            (lambda n: {
+                "id": n.id,
+                "title": n.title,
+                "message": n.message,
+                "created_at": n.created_at.strftime("%Y%m%d%H%M%S") if n.created_at else str(n.id),
+            })(latest_b)
+            if (current_user.is_authenticated and (latest_b := Notification.query.filter(Notification.user_id.is_(None)).order_by(desc(Notification.id)).first()))
+            else None
+        ),
         "update_alert": _get_update_payload(include_disabled=False),
     })
 
@@ -633,14 +658,66 @@ def login_page():
     return render_template("login.html", next_url=request.args.get("next", ""))
 
 
+
+def _get_referral_settings():
+    s = get_settings_dict()
+    enabled = str(s.get("referral_enabled", "1")).strip().lower() not in {"0", "false", "no", "off"}
+    try:
+        ref_coins = max(0, int(float(s.get("referral_referrer_coins", 20))))
+    except Exception:
+        ref_coins = 20
+    try:
+        new_coins = max(0, int(float(s.get("referral_new_user_coins", 20))))
+    except Exception:
+        new_coins = 20
+    base_url = (s.get("referral_base_url") or "").strip().rstrip("/")
+    share_text = (s.get("referral_share_text") or "Join ZX OM FF Esports using my referral code {code} and get {coins} FREE coins! Register now: {link}").strip()
+    title = (s.get("referral_title") or "Refer & Earn Coins").strip()
+    subtitle = (s.get("referral_subtitle") or "Share your link with friends & both get bonus coins instantly!").strip()
+    return {
+        "enabled": enabled,
+        "referrer_coins": ref_coins,
+        "new_user_coins": new_coins,
+        "base_url": base_url,
+        "share_text": share_text,
+        "title": title,
+        "subtitle": subtitle,
+    }
+
+
+def _generate_referral_code(user_id=None):
+    import secrets
+    letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    nums = [str(i) for i in range(1, 11)]
+    chars = list(letters) + nums
+    for _ in range(50):
+        code = "".join(secrets.choice(chars) for _ in range(8))
+        if not User.query.filter_by(referral_code=code).first():
+            return code
+    return f"{secrets.choice(letters)}{secrets.choice(letters)}{secrets.randbelow(10)+1}{secrets.choice(letters)}9"
+
+
+def _ensure_user_referral_code(user, force_regen=False):
+    cur = (getattr(user, "referral_code", None) or "").strip()
+    if force_regen or not cur or cur.startswith("ZX"):
+        user.referral_code = _generate_referral_code(user.id)
+        db.session.commit()
+    return user.referral_code
+
+
 @app.route("/register")
 def register_page():
     next_url = _safe_next_url(request.args.get("next"), "/dashboard")
+    ref_code = (request.args.get("ref") or request.args.get("referral") or request.args.get("code") or "").strip().upper()[:24]
+    if ref_code:
+        session["pending_ref_code"] = ref_code
+    else:
+        session.pop("pending_ref_code", None)
     if current_user.is_authenticated:
         session["zx_welcome_notif"] = True
-
         return redirect(next_url)
-    return render_template("register.html", next_url=request.args.get("next", ""))
+    ref_cfg = _get_referral_settings()
+    return render_template("register.html", next_url=request.args.get("next", ""), ref_code=ref_code, ref_cfg=ref_cfg)
 
 
 @app.route("/forgot-password")
@@ -819,6 +896,44 @@ def profile_page():
     return render_template("profile.html", my_joins=my_joins, my_claims=my_claims, active_nav="account")
 
 
+@app.route("/matches")
+@login_required
+def my_matches_page():
+    tab = (request.args.get("tab") or "joined").strip().lower()
+    if tab == "results":
+        results = MatchResult.query.filter_by(user_id=current_user.id).order_by(desc(MatchResult.created_at)).all()
+        return render_template("account_page.html", page="results", page_title="My Results", page_icon="🏆", page_subtitle="Your verified tournament performance, all in one place.", results=results, active_nav="account")
+    my_joins = TournamentParticipant.query.filter_by(user_id=current_user.id).order_by(desc(TournamentParticipant.joined_at)).all()
+    return render_template("account_page.html", page="joined", page_title="My Joined Matches", page_icon="🎮", page_subtitle="Your tournament registrations and match activity.", joins=my_joins, active_nav="account")
+
+
+@app.route("/account/page/<page>")
+@login_required
+def account_information_page(page):
+    pages = {
+        "achievements": ("Achievements", "🎖️", "Your progress, milestones and competitive highlights."),
+        "vip": ("VIP Membership", "👑", "A premium experience for dedicated players."),
+        "privacy": ("Privacy Policy", "🛡️", "Understand how account and tournament information is used."),
+        "terms": ("Terms & Conditions", "📄", "The basic rules for a fair and safe tournament experience."),
+        "about": ("About Us", "ⓘ", "Learn more about the ZX OM FF esports community."),
+        "settings": ("Settings", "⚙️", "Manage your profile, security and preferences."),
+    }
+    if page not in pages:
+        abort(404)
+    extra = {}
+    if page == "achievements":
+        results = MatchResult.query.filter_by(user_id=current_user.id).all()
+        extra.update(joined_count=TournamentParticipant.query.filter_by(user_id=current_user.id).count(), result_count=len(results), wins=sum(1 for r in results if r.rank_pos == 1), kills=sum(r.kills or 0 for r in results))
+    title, icon, subtitle = pages[page]
+    return render_template("account_page.html", page=page, page_title=title, page_icon=icon, page_subtitle=subtitle, active_nav="account", **extra)
+
+
+@app.route("/faq")
+@login_required
+def faq_page():
+    return render_template("faq.html", active_nav="account")
+
+
 @app.route("/support")
 @login_required
 def support_page():
@@ -840,6 +955,7 @@ def api_register():
     game_name = (d.get("game_name") or "").strip()
     game_uid = (d.get("game_uid") or "").strip()
     mobile_number = (d.get("mobile_number") or "").strip()
+    ref_code_input = (d.get("referral_code") or d.get("ref") or "").strip().upper()[:24]
 
     if len(full_name) < 2:
         return jsonify({"ok": False, "error": "Enter your full name."}), 400
@@ -849,12 +965,23 @@ def api_register():
         return jsonify({"ok": False, "error": "Password must be at least 6 characters."}), 400
     if not game_name or not game_uid:
         return jsonify({"ok": False, "error": "Game Name and Game UID are required."}), 400
+    if not game_uid.isdigit():
+        return jsonify({"ok": False, "error": "Game UID must contain numbers only (0-9)."}), 400
     if User.query.filter_by(email=email).first():
         return jsonify({"ok": False, "error": "An account with this email already exists."}), 409
 
     try:
+        ref_cfg = _get_referral_settings()
+        referrer = None
+        if ref_cfg["enabled"] and ref_code_input:
+            referrer = User.query.filter(db.func.upper(User.referral_code) == ref_code_input).first()
+            if not referrer:
+                referrer = User.query.filter_by(account_code=ref_code_input).first()
+
         user = User(
             account_code=_generate_account_code(),
+            referral_code=_generate_referral_code(),
+            referred_by_id=referrer.id if referrer else None,
             full_name=full_name, email=email,
             phone=phone,
             password_hash=generate_password_hash(password),
@@ -877,6 +1004,38 @@ def api_register():
             title="Welcome to ZX OM FF",
             message="Add ₹ balance in Wallet to join Free Fire & Call of Duty tournaments.",
         ))
+        ref_limit_ok = True
+        if referrer and ref_cfg.get("max_uses", 0) > 0:
+            used_count = ReferralRecord.query.filter_by(referrer_id=referrer.id).count()
+            if used_count >= ref_cfg["max_uses"]:
+                ref_limit_ok = False
+        if referrer and referrer.id != user.id and ref_cfg["enabled"] and ref_limit_ok:
+            ref_coins = ref_cfg["referrer_coins"]
+            new_coins = ref_cfg["new_user_coins"]
+            if ref_coins > 0:
+                adjust_coins(referrer.id, ref_coins)
+                db.session.add(Notification(
+                    user_id=referrer.id,
+                    title="Referral Bonus Earned!",
+                    message=f"{user.full_name} joined using your referral code ({referrer.referral_code}). You earned +{ref_coins} Coins!",
+                ))
+            if new_coins > 0:
+                adjust_coins(user.id, new_coins)
+                db.session.add(Notification(
+                    user_id=user.id,
+                    title="Referral Bonus Received!",
+                    message=f"You used referral code {referrer.referral_code} and received +{new_coins} Coins!",
+                ))
+            db.session.add(ReferralRecord(
+                referrer_id=referrer.id,
+                referred_id=user.id,
+                referral_code=referrer.referral_code or ref_code_input,
+                referrer_coins=ref_coins,
+                referred_coins=new_coins,
+                status="rewarded",
+            ))
+            session.pop("pending_ref_code", None)
+
         db.session.add(LeaderboardEntry(
             player_name=(getattr(user, "nickname", None) or user.full_name or "Player")[:120],
             game_uid=(getattr(user, "game_uid", None) or "")[:60],
@@ -892,7 +1051,9 @@ def api_register():
 
     login_user(user, remember=True)
     session["zx_welcome_popup"] = True
-    return jsonify({"ok": True, "message": "Account created! Welcome to ZX OM FF.", "redirect": _safe_next_url(d.get("next"), "/dashboard")})
+    red = _safe_next_url(d.get("next"), "/dashboard")
+    sep = "&" if "?" in red else "?"
+    return jsonify({"ok": True, "message": "Account created! Welcome to ZX OM FF.", "redirect": f"{red}{sep}welcome=1"})
 
 @app.route("/api/login", methods=["POST"])
 @rate_limit(20, 60)
@@ -1308,7 +1469,11 @@ def admin_users_page():
 @admin_required()
 def admin_tournaments_page():
     tournaments = Tournament.query.order_by(desc(Tournament.created_at)).all()
-    return render_template("admin/tournaments.html", tournaments=tournaments, admin_page="tournaments")
+    prize_notes = {
+        r.key.replace("tour_prize_note_", ""): r.value
+        for r in PlatformSetting.query.filter(PlatformSetting.key.like("tour_prize_note_%")).all()
+    }
+    return render_template("admin/tournaments.html", tournaments=tournaments, prize_notes=prize_notes, admin_page="tournaments")
 
 
 @app.route("/admin/participants")
@@ -1388,7 +1553,7 @@ def admin_tickets_page():
 def admin_notifications_page():
     notifs = Notification.query.order_by(desc(Notification.created_at)).limit(50).all()
     users = User.query.order_by(User.full_name.asc()).all()
-    return render_template("admin/notifications.html", notifs=notifs, users=users, admin_page="notifications")
+    return render_template("admin/notifications.html", notifs=notifs, users=users, admin_page="notifications", timedelta=timedelta)
 
 
 @app.route("/admin/updates")
@@ -1604,6 +1769,15 @@ def api_admin_tournament_save():
         if "rules" in d and (d.get("rules") or "").strip():
             t.rules = (d.get("rules") or "").strip()
         t.status = status
+        db.session.flush()
+        if "prize_pool_note" in d:
+            note_val = (d.get("prize_pool_note") or "").strip()[:300]
+            note_key = f"tour_prize_note_{t.id}"
+            nrow = db.session.get(PlatformSetting, note_key)
+            if nrow:
+                nrow.value = note_val
+            elif note_val:
+                db.session.add(PlatformSetting(key=note_key, value=note_val))
 
         db.session.flush()
 
@@ -1628,6 +1802,50 @@ def api_admin_tournament_save():
         _bump_tour_alert(t.id, 'updated' if tid else 'new')
         db.session.commit()
         msg = f"Tournament saved! Room ID & Password alert sent to {notified_count} joined player(s)." if room_pushed else "Tournament saved successfully!"
+        add_acc_id = (d.get("add_account_id") or "").strip()
+        add_uid = (d.get("add_game_uid") or "").strip()[:40]
+        add_name = (d.get("add_game_name") or "").strip()[:80]
+        if add_acc_id or add_uid or add_name:
+            target_user = None
+            if add_acc_id:
+                target_user = User.query.filter_by(account_code=add_acc_id).first()
+                if not target_user and add_acc_id.isdigit():
+                    target_user = db.session.get(User, int(add_acc_id))
+            if not target_user and add_uid:
+                target_user = User.query.filter_by(game_uid=add_uid).first()
+            if not target_user:
+                db.session.rollback()
+                return jsonify({"ok": False, "error": "Account ID / Game UID not found. Player must have an account first."}), 404
+            final_uid = add_uid or (target_user.game_uid or "")
+            final_name = add_name or (target_user.game_name or target_user.full_name or "Player")
+            if final_uid and not final_uid.isdigit():
+                db.session.rollback()
+                return jsonify({"ok": False, "error": "Player Game UID must contain numbers only."}), 400
+            existing_p = TournamentParticipant.query.filter_by(tournament_id=t.id, user_id=target_user.id).first()
+            if existing_p:
+                existing_p.game_uid = final_uid or existing_p.game_uid
+                existing_p.game_name = final_name or existing_p.game_name
+                msg += f" Updated player {final_name}."
+            else:
+                if (t.joined_count or 0) >= (t.total_slots or 0):
+                    db.session.rollback()
+                    return jsonify({"ok": False, "error": "Tournament slots are full. Increase Slots first."}), 400
+                db.session.add(TournamentParticipant(
+                    tournament_id=t.id,
+                    user_id=target_user.id,
+                    game_uid=final_uid,
+                    game_name=final_name,
+                    entry_paid=0,
+                    status="joined",
+                ))
+                t.joined_count = int(t.joined_count or 0) + 1
+                db.session.add(Notification(
+                    user_id=target_user.id,
+                    title="Added to Tournament",
+                    message=f"Admin added you to {t.title} ({final_name} · UID {final_uid}).",
+                ))
+                msg += f" Added player {final_name} (ID: {target_user.account_code})."
+            db.session.commit()
         return jsonify({"ok": True, "room_pushed": room_pushed, "notified_count": notified_count, "message": msg})
     except Exception as e:
         db.session.rollback()
@@ -1854,6 +2072,31 @@ def api_admin_ticket_reply():
     return jsonify({"ok": True, "message": "Reply saved!"})
 
 
+def _push_fcm_broadcast(title, body):
+    try:
+        from fcm_helper import init_fcm
+        from firebase_admin import messaging
+        if not init_fcm():
+            return
+        db_path = Path(app.instance_path) / "tournament.db"
+        if not db_path.exists():
+            return
+        con = sqlite3.connect(str(db_path))
+        con.execute("CREATE TABLE IF NOT EXISTS push_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE, updated_at TEXT)")
+        tokens = [r[0] for r in con.execute("SELECT token FROM push_tokens").fetchall() if r[0]]
+        con.close()
+        for tok in tokens[:200]:
+            try:
+                messaging.send(messaging.Message(
+                    notification=messaging.Notification(title=title, body=body),
+                    token=tok,
+                ))
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
 @app.route("/api/admin/notifications/send", methods=["POST"])
 @admin_required()
 def api_admin_notif_send():
@@ -1868,9 +2111,12 @@ def api_admin_notif_send():
     db.session.add(Notification(user_id=uid_val, title=title[:140], message=message))
     log_audit(session["admin_id"], "notification_send", title)
     db.session.commit()
+    if uid_val is None and "_push_fcm_broadcast" in globals():
+        try:
+            _push_fcm_broadcast(title, message)
+        except Exception:
+            pass
     return jsonify({"ok": True, "message": "Notification sent!"})
-
-
 @app.route("/api/admin/notifications/delete", methods=["POST"])
 @admin_required()
 def api_admin_notif_delete():
@@ -2440,7 +2686,19 @@ def api_admin_onboarding_save():
         )
     con.commit()
     con.close()
-    return jsonify({"ok": True, "message": "Onboarding step saved!"})
+    cooldown_raw = d.get("onboarding_cooldown_days")
+    if cooldown_raw is not None and str(cooldown_raw).strip() != "":
+        try:
+            cd_val = str(max(0, int(float(cooldown_raw))))
+            row = db.session.get(PlatformSetting, "onboarding_cooldown_days")
+            if row:
+                row.value = cd_val
+            else:
+                db.session.add(PlatformSetting(key="onboarding_cooldown_days", value=cd_val))
+            db.session.commit()
+        except Exception:
+            pass
+    return jsonify({"ok": True, "message": "Onboarding step & cooldown saved!"})
 
 
 @app.route("/api/admin/onboarding/delete", methods=["POST"])
@@ -2474,5 +2732,255 @@ def api_onboarding_steps():
     return jsonify({"ok": True, "steps": rows})
 
 
+
+# ======================== REFERRAL SYSTEM ROUTES ========================
+
+@app.route("/refer")
+@app.route("/referral")
+@login_required
+def referral_page():
+    code = _ensure_user_referral_code(current_user, force_regen=(getattr(current_user, 'referral_code', '') or '').startswith('ZX'))
+    cfg = _get_referral_settings()
+    base_url = cfg["base_url"] or request.host_url.rstrip("/")
+    ref_link = f"{base_url}/register?ref={code}"
+    share_message = (
+        cfg["share_text"]
+        .replace("{code}", code)
+        .replace("{coins}", str(cfg["new_user_coins"]))
+        .replace("{link}", ref_link)
+    )
+    my_referrals = ReferralRecord.query.filter_by(referrer_id=current_user.id).order_by(ReferralRecord.created_at.desc()).all()
+    total_invited = len(my_referrals)
+    total_earned = sum(r.referrer_coins for r in my_referrals)
+    return render_template(
+        "referral.html",
+        ref_code=code,
+        ref_link=ref_link,
+        share_message=share_message,
+        ref_cfg=cfg,
+        my_referrals=my_referrals,
+        total_invited=total_invited,
+        total_earned=total_earned,
+    )
+
+
+@app.route("/admin/referrals")
+@admin_required()
+def admin_referrals_page():
+    cfg = _get_referral_settings()
+    records = ReferralRecord.query.order_by(ReferralRecord.created_at.desc()).limit(200).all()
+    total_refs = ReferralRecord.query.count()
+    total_coins_paid = db.session.query(
+        db.func.coalesce(db.func.sum(ReferralRecord.referrer_coins + ReferralRecord.referred_coins), 0)
+    ).scalar() or 0
+    return render_template(
+        "admin/referrals.html",
+        admin_page="referrals",
+        ref_cfg=cfg,
+        records=records,
+        total_refs=total_refs,
+        total_coins_paid=int(total_coins_paid),
+    )
+
+
+@app.route("/api/admin/referrals/save", methods=["POST"])
+@admin_required()
+def api_admin_referrals_save():
+    d = request.get_json(silent=True) or request.form or {}
+    enabled = "1" if str(d.get("referral_enabled", "1")).strip().lower() in {"1", "true", "on", "yes"} else "0"
+    try:
+        ref_coins = max(0, int(d.get("referral_referrer_coins", 20)))
+    except Exception:
+        ref_coins = 20
+    try:
+        new_coins = max(0, int(d.get("referral_new_user_coins", 20)))
+    except Exception:
+        new_coins = 20
+    base_url = (d.get("referral_base_url") or "").strip().rstrip("/")
+    share_text = (d.get("referral_share_text") or "").strip()[:500]
+    title = (d.get("referral_title") or "Refer & Earn Coins").strip()[:120]
+    subtitle = (d.get("referral_subtitle") or "").strip()[:240]
+
+    try:
+        max_uses = max(0, int(d.get("referral_max_uses_per_user", 0)))
+    except Exception:
+        max_uses = 0
+    updates = {
+        "referral_enabled": enabled,
+        "referral_referrer_coins": str(ref_coins),
+        "referral_new_user_coins": str(new_coins),
+        "referral_max_uses_per_user": str(max_uses),
+        "referral_base_url": base_url,
+        "referral_share_text": share_text,
+        "referral_title": title,
+        "referral_subtitle": subtitle,
+    }
+    for k, v in updates.items():
+        row = PlatformSetting.query.filter_by(key=k).first()
+        if row:
+            row.value = v
+        else:
+            db.session.add(PlatformSetting(key=k, value=v))
+    db.session.commit()
+    return jsonify({"ok": True, "message": "Referral settings saved successfully!"})
+
+
+
+@app.route("/api/admin/tournament/<int:tid>/players", methods=["GET"])
+@admin_required()
+def api_admin_tournament_players(tid):
+    t = db.session.get(Tournament, tid)
+    if not t:
+        return jsonify({"ok": False, "error": "Tournament not found."}), 404
+    parts = TournamentParticipant.query.filter_by(tournament_id=tid).order_by(TournamentParticipant.id.asc()).all()
+    items = []
+    for p in parts:
+        u = p.user
+        items.append({
+            "id": p.id,
+            "user_id": p.user_id,
+            "account_code": (u.account_code if u else "") or str(p.user_id),
+            "full_name": (u.full_name if u else "") or "",
+            "game_uid": p.game_uid or (u.game_uid if u else ""),
+            "game_name": p.game_name or (u.game_name if u else ""),
+            "entry_paid": p.entry_paid or 0,
+        })
+    return jsonify({"ok": True, "players": items, "joined_count": len(items), "total_slots": t.total_slots})
+
+
+@app.route("/api/admin/tournament/<int:tid>/players/bulk-add", methods=["POST"])
+@admin_required()
+def api_admin_tournament_players_bulk_add(tid):
+    t = db.session.get(Tournament, tid)
+    if not t:
+        return jsonify({"ok": False, "error": "Tournament not found."}), 404
+    d = request.get_json(silent=True) or {}
+    rows = d.get("players") or []
+    added, updated, errors = 0, 0, []
+    for idx, r in enumerate(rows, 1):
+        acc = str(r.get("account_id") or "").strip()
+        uid = str(r.get("game_uid") or "").strip()[:40]
+        name = str(r.get("game_name") or "").strip()[:80]
+        if not (acc or uid or name):
+            continue
+        if uid and not uid.isdigit():
+            errors.append(f"Row {idx}: Game UID must be numbers only.")
+            continue
+        u = None
+        if acc:
+            u = User.query.filter_by(account_code=acc).first()
+            if not u and acc.isdigit():
+                u = db.session.get(User, int(acc))
+        if not u and uid:
+            u = User.query.filter_by(game_uid=uid).first()
+        if not u:
+            errors.append(f"Row {idx}: Account ID/UID not found.")
+            continue
+        final_uid = uid or (u.game_uid or "")
+        final_name = name or (u.game_name or u.full_name or "Player")
+        ep = TournamentParticipant.query.filter_by(tournament_id=t.id, user_id=u.id).first()
+        if ep:
+            ep.game_uid = final_uid or ep.game_uid
+            ep.game_name = final_name or ep.game_name
+            updated += 1
+        else:
+            if (t.joined_count or 0) >= (t.total_slots or 0):
+                errors.append(f"Row {idx}: Slots full ({t.joined_count}/{t.total_slots}).")
+                break
+            db.session.add(TournamentParticipant(
+                tournament_id=t.id, user_id=u.id,
+                game_uid=final_uid, game_name=final_name,
+                entry_paid=0, status="joined",
+            ))
+            t.joined_count = int(t.joined_count or 0) + 1
+            added += 1
+    db.session.commit()
+    msg = f"Added {added}, updated {updated}."
+    if errors:
+        msg += " " + " | ".join(errors[:2])
+    return jsonify({"ok": True, "added": added, "updated": updated, "errors": errors, "message": msg})
+
+
+@app.route("/api/admin/tournament/player/update", methods=["POST"])
+@admin_required()
+def api_admin_tournament_player_update():
+    d = request.get_json(silent=True) or {}
+    pid = _safe_int(d.get("id"), 0)
+    ep = db.session.get(TournamentParticipant, pid) if pid else None
+    if not ep:
+        return jsonify({"ok": False, "error": "Player entry not found."}), 404
+    uid = (d.get("game_uid") or "").strip()[:40]
+    name = (d.get("game_name") or "").strip()[:80]
+    if uid and not uid.isdigit():
+        return jsonify({"ok": False, "error": "Game UID must be numbers only."}), 400
+    if uid:
+        ep.game_uid = uid
+    if name:
+        ep.game_name = name
+    db.session.commit()
+    return jsonify({"ok": True, "message": "Player updated!"})
+
+
+@app.route("/api/admin/tournament/player/delete", methods=["POST"])
+@admin_required()
+def api_admin_tournament_player_delete():
+    d = request.get_json(silent=True) or {}
+    pid = _safe_int(d.get("id"), 0)
+    ep = db.session.get(TournamentParticipant, pid) if pid else None
+    if not ep:
+        return jsonify({"ok": False, "error": "Player entry not found."}), 404
+    t = db.session.get(Tournament, ep.tournament_id)
+    db.session.delete(ep)
+    if t and (t.joined_count or 0) > 0:
+        t.joined_count = int(t.joined_count) - 1
+    db.session.commit()
+    return jsonify({"ok": True, "message": "Player removed from tournament!"})
+
+
+
+@app.route("/api/push/register", methods=["POST"])
+@rate_limit(20, 60)
+def api_push_register():
+    d = request.get_json(silent=True) or {}
+    tok = (d.get("token") or "").strip()[:512]
+    if not tok:
+        return jsonify({"ok": False, "error": "Token required."}), 400
+    db_path = Path(app.instance_path) / "tournament.db"
+    con = sqlite3.connect(str(db_path))
+    con.execute("CREATE TABLE IF NOT EXISTS push_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE, updated_at TEXT)")
+    con.execute("INSERT OR REPLACE INTO push_tokens (token, updated_at) VALUES (?, ?)", (tok, datetime.utcnow().isoformat()))
+    con.commit()
+    con.close()
+    return jsonify({"ok": True})
+
+
 if __name__ == "__main__":
     app.run(host=Config.HOST, port=Config.PORT, debug=Config.DEBUG)
+
+
+import os
+from flask import url_for
+
+@app.context_processor
+def inject_branding():
+    fallback = url_for('static', filename='images/logo.png') + '?v=pngfix'
+    logo_file = None
+    try:
+        conn = get_db_connection()
+        row = conn.execute(
+            "SELECT value FROM settings WHERE key = 'logo_file'"
+        ).fetchone()
+        conn.close()
+        if row and row['value']:
+            logo_file = row['value']
+    except Exception:
+        logo_file = None
+
+    if logo_file:
+        full_path = os.path.join(app.static_folder, 'uploads', 'branding', logo_file)
+        if os.path.isfile(full_path):
+            mtime = int(os.path.getmtime(full_path))
+            logo_url = url_for('static', filename=f'uploads/branding/{logo_file}') + f'?v={mtime}'
+            return {'navbar_logo': logo_url}
+
+    return {'navbar_logo': fallback}

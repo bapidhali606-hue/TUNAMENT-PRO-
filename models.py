@@ -21,6 +21,8 @@ class User(UserMixin, db.Model):
     is_active_user = db.Column(db.Boolean, default=True, nullable=False)
     reset_token = db.Column(db.String(100), nullable=True)
     last_checkin_date = db.Column(db.String(20), nullable=True)
+    referral_code = db.Column(db.String(24), unique=True, index=True, nullable=True)
+    referred_by_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -384,3 +386,18 @@ class LeaderboardEntry(db.Model):
     wins = db.Column(db.Integer, default=0)
     kills = db.Column(db.Integer, default=0)
     prize_won = db.Column(db.Float, default=0.0)
+
+
+class ReferralRecord(db.Model):
+    __tablename__ = "referral_records"
+    id = db.Column(db.Integer, primary_key=True)
+    referrer_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    referred_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    referral_code = db.Column(db.String(24), nullable=False, index=True)
+    referrer_coins = db.Column(db.Integer, nullable=False, default=20)
+    referred_coins = db.Column(db.Integer, nullable=False, default=20)
+    status = db.Column(db.String(20), nullable=False, default="rewarded")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    referrer = db.relationship("User", foreign_keys=[referrer_id], backref=db.backref("referrals_made", lazy="dynamic"))
+    referred = db.relationship("User", foreign_keys=[referred_id], backref=db.backref("referral_received", uselist=False))
