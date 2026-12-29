@@ -11,7 +11,11 @@
   <link rel="stylesheet" href="/static/css/style.css?v=9">
 
 <style id="zxCustomSvgNav">
-  .zx-nav-svg{width:20px;height:20px;display:block;flex-shrink:0;}
+  .zx-nav-svg{width:19px;height:19px;display:block;flex-shrink:0;}
+  .bottom-nav a .nav-ico{display:inline-flex;align-items:center;justify-content:center;color:#aeb8c8;transition:color .18s,filter .18s;}
+  .bottom-nav a.active .nav-ico{color:#38bdf8;filter:drop-shadow(0 0 4px rgba(56,189,248,.35));}
+  .bottom-nav a{gap:3px;padding:5px 8px;border-radius:10px;}
+  .bottom-nav a span:last-child{font-size:.62rem;letter-spacing:.025em;}
   .bottom-nav a .nav-ico, nav.bottom-nav a .nav-ico{
     display:inline-flex;align-items:center;justify-content:center;color:#94a3b8;transition:.2s;
   }
@@ -87,7 +91,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a href="{{ '/dashboard' if current_user.is_authenticated else '/' }}" class="brand">
-        <img src="{{ site.logo_url }}" alt="{{ site.brand_name or site.platform_name }}">
+      {% include 'navbar_logo.html' %}
         <span>{{ site.platform_name }}</span>
       </a>
       <div class="header-actions">
@@ -105,14 +109,24 @@
   <div id="toast"></div>
   <div id="zxModalBg" class="zx-modal-bg"><div id="zxModalBox" class="zx-modal"></div></div>
   <main class="container">{% block content %}{% endblock %}</main>
-  <nav class="bottom-nav">
-    <a href="{{ '/dashboard' if current_user.is_authenticated else '/' }}" class="{{ 'active' if active_nav == 'home' else '' }}"><span class="ico">🏠</span>HOME</a>
-    <a href="/tournaments" class="{{ 'active' if active_nav == 'tournaments' else '' }}"><span class="ico">🏆</span>MATCHES</a>
-    <a href="/leaderboard" class="{{ 'active' if active_nav == 'leaderboard' else '' }}"><span class="ico">🥇</span>RANKS</a>
-      <a href="/wallet" class="zx-wallet-tab {{ 'active' if request.path.startswith('/wallet') or request.path.startswith('/add-balance') else '' }}"><span class="nav-ico"><svg class="zx-nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></span><span>WALLET</span></a>
-<a href="/profile" class="{{ 'active' if active_nav == 'account' else '' }}"><span class="ico">👤</span>ACCOUNT</a>
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <a href="{{ '/dashboard' if current_user.is_authenticated else '/' }}" class="{{ 'active' if active_nav == 'home' else '' }}" aria-label="Home">
+      <span class="nav-ico"><svg class="zx-nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/></svg></span><span>HOME</span>
+    </a>
+    <a href="/tournaments" class="{{ 'active' if active_nav == 'tournaments' else '' }}" aria-label="Matches">
+      <span class="nav-ico"><svg class="zx-nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 13v5M8 21h8M10 18h4"/></svg></span><span>MATCHES</span>
+    </a>
+    <a href="/leaderboard" class="{{ 'active' if active_nav == 'leaderboard' else '' }}" aria-label="Ranks">
+      <span class="nav-ico"><svg class="zx-nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9"/><path d="m10 8 1.3 1.3L14.5 6"/></svg></span><span>RANKS</span>
+    </a>
+    <a href="/wallet" class="zx-wallet-tab {{ 'active' if request.path.startswith('/wallet') or request.path.startswith('/add-balance') else '' }}" aria-label="Wallet">
+      <span class="nav-ico"><svg class="zx-nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 9h19M16 14h2"/></svg></span><span>WALLET</span>
+    </a>
+    <a href="/profile" class="{{ 'active' if active_nav == 'account' else '' }}" aria-label="Account">
+      <span class="nav-ico"><svg class="zx-nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-1.5a7 7 0 0 1 14 0V21Z"/></svg></span><span>ACCOUNT</span>
+    </a>
   </nav>
-  <script src="/static/js/app.js?v=11"></script>
+  <script src="/static/js/app.js?v=12"></script>
   {% block scripts %}{% endblock %}
 
 
@@ -170,9 +184,16 @@
     {badge:"4 / 4 · NOTIFICATIONS", title:"Allow Notifications", description:"Never miss a tournament Room ID alert.", button_label:"🔔 Allow Notifications", button_url:"__NOTIFY__", button_style:"neon"}
   ];
 
-  let steps = fallback, i = 0;
+  let steps = fallback, i = 0, cooldownDays = 2;
+  const COOLDOWN_KEY = "zx_om_ff_onboard_until_v1";
 
   function closeWiz(){
+    const days = Math.max(0, Number(cooldownDays || 0));
+    if (days > 0) {
+      localStorage.setItem(COOLDOWN_KEY, String(Date.now() + days * 86400000));
+    } else {
+      localStorage.removeItem(COOLDOWN_KEY);
+    }
     localStorage.setItem("zx_om_ff_onboard_v1","1");
     bg.classList.remove("open");
   }
@@ -234,7 +255,10 @@
   }
 
   fetch("/api/onboarding/steps").then(r => r.ok ? r.json() : null).then(j => {
-    if (j && j.ok && Array.isArray(j.steps) && j.steps.length) steps = j.steps;
+    if (j && j.ok) {
+      if (Array.isArray(j.steps) && j.steps.length) steps = j.steps;
+      if (typeof j.cooldown_days === "number") cooldownDays = j.cooldown_days;
+    }
   }).catch(() => {});
 
   document.getElementById("zxWizClose").onclick = closeWiz;
@@ -242,7 +266,8 @@
 
   window.zxOpenOnboard = () => { i = 0; render(); bg.classList.add("open"); };
 
-  if (!localStorage.getItem("zx_om_ff_onboard_v1")) {
+  const untilTs = Number(localStorage.getItem(COOLDOWN_KEY) || "0");
+  if (!untilTs || Date.now() >= untilTs) {
     setTimeout(window.zxOpenOnboard, 300);
   }
 })();

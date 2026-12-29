@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}FAQs — ZX OM FF{% endblock %}
+{% block content %}
+<style>
+.zx-faq-wrap{max-width:900px;margin:8px auto 100px;padding:0 2px;color:#edf4ff}
+.zx-faq-head{position:relative;overflow:hidden;text-align:center;padding:26px 18px 22px;border:1px solid rgba(37,153,255,.35);border-radius:22px;background:radial-gradient(ellipse at 50% -35%,rgba(0,143,255,.23),transparent 65%),linear-gradient(145deg,#0b1830,#081225 70%);box-shadow:0 12px 34px rgba(0,0,0,.22),0 0 22px rgba(0,145,255,.08)}
+.zx-faq-brand{font-size:.72rem;letter-spacing:.22em;color:#58baff;font-weight:800;margin-bottom:9px}
+.zx-faq-head h1{font-size:clamp(1.45rem,5vw,2.05rem);margin:0;color:#fff;font-weight:850;letter-spacing:-.025em}
+.zx-faq-head p{margin:8px 0 0;color:#9fb3d0;font-size:.9rem}
+.zx-faq-back{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:10px 15px;border-radius:12px;text-decoration:none;color:#dcecff;background:#101e34;border:1px solid rgba(76,166,255,.28);font-weight:700;transition:.2s}
+.zx-faq-back:hover{border-color:#35aaff;box-shadow:0 0 15px rgba(0,145,255,.18);transform:translateX(-2px)}
+.zx-faq-list{display:grid;gap:11px;margin-top:18px}
+.zx-faq-item{overflow:hidden;border:1px solid rgba(40,145,255,.32);border-radius:16px;background:linear-gradient(145deg,#101f39,#0b172b);box-shadow:0 5px 18px rgba(0,0,0,.16);transition:border-color .22s,box-shadow .22s}
+.zx-faq-item[open]{border-color:rgba(42,169,255,.78);box-shadow:0 0 0 1px rgba(27,143,255,.08),0 8px 24px rgba(0,100,220,.12)}
+.zx-faq-q{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px 17px;min-height:65px}
+.zx-faq-q::-webkit-details-marker{display:none}
+.zx-faq-num{display:grid;place-items:center;flex:0 0 31px;height:31px;border-radius:9px;background:rgba(21,125,255,.14);border:1px solid rgba(54,157,255,.35);color:#54b5ff;font-size:.8rem;font-weight:900}
+.zx-faq-mark{color:#ffd84d;font-size:1.2rem;line-height:1;flex:0 0 18px}
+.zx-faq-question{font-size:.94rem;line-height:1.45;color:#f5f8ff;font-weight:750;flex:1}
+.zx-faq-arrow{color:#68bdff;font-size:1.15rem;transition:transform .25s;flex:0 0 auto}
+.zx-faq-item[open] .zx-faq-arrow{transform:rotate(180deg)}
+.zx-faq-answer{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.zx-faq-item[open] .zx-faq-answer{grid-template-rows:1fr}
+.zx-faq-answer-inner{overflow:hidden}
+.zx-faq-answer p{margin:0;padding:0 18px 16px 60px;color:#b9c9df;font-size:.89rem;line-height:1.72}
+.zx-faq-answer strong{color:#e8f4ff}
+.zx-faq-foot{text-align:center;color:#7188a8;font-size:.76rem;margin:22px 0 4px;letter-spacing:.04em}
+@media(max-width:600px){.zx-faq-wrap{padding:0 0 10px}.zx-faq-head{padding:22px 12px 19px;border-radius:17px}.zx-faq-q{gap:9px;padding:14px 12px;min-height:60px}.zx-faq-question{font-size:.86rem}.zx-faq-answer p{padding:0 13px 15px 52px;font-size:.85rem}.zx-faq-list{gap:9px}.zx-faq-back{margin-left:2px}}
+@media(prefers-reduced-motion:reduce){.zx-faq-answer,.zx-faq-arrow,.zx-faq-back,.zx-faq-item{transition:none}}
+</style>
+<div class="zx-faq-wrap">
+  <a class="zx-faq-back" href="{{ url_for('profile_page') }}" aria-label="Back to Account"><span aria-hidden="true">←</span> Back to Account</a>
+  <header class="zx-faq-head">
+    <div class="zx-faq-brand">👑 ZX OM FF</div>
+    <h1>FAQs / अक्सर पूछे जाने वाले सवाल</h1>
+    <p>Quick answers for your account, tournaments and rewards.</p>
+  </header>
+  <section class="zx-faq-list" aria-label="Frequently asked questions">
+    {% set faqs = [
+      ("Tournament कैसे join करें? / How to join a tournament?",
+       "Tournaments खोलें, अपनी पसंद का available tournament चुनें और उसकी entry details तथा rules ध्यान से पढ़ें। फिर Join बटन दबाएँ और screen पर दिए गए confirmation steps पूरे करें। अगर Join option उपलब्ध नहीं है, तो tournament की status या eligibility देखें।",
+       "Open Tournaments, select an available event, and read its entry details and rules. Tap Join and complete the on-screen confirmation. If Join is unavailable, check the event status and eligibility."),
+      ("Coins कैसे कमाएं? / How to earn Coins?",
+       "Coins पाने के लिए Tasks section में उपलब्ध tasks पूरे करें, Daily Check-in claim करें, referral rewards की eligibility पूरी करें और tournaments में मिलने वाले verified rewards देखें। Exchange rate: 100 Coins = ₹1। Rewards और exchange की शर्तें platform पर दिखाई गई जानकारी के अनुसार होंगी।",
+       "Earn Coins by completing available Tasks, claiming Daily Check-in, meeting referral reward conditions, and receiving verified tournament rewards. Exchange rate: 100 Coins = ₹1. Reward and exchange conditions are subject to the information shown on the platform."),
+      ("Withdrawal कब और कैसे करें? / When and how to withdraw?",
+       "Wallet खोलकर withdrawal या redemption के उपलब्ध विकल्प और उनकी शर्तें देखें। Minimum amount, eligible balance और verification requirements platform पर जो दिखाई जाएँ, उन्हें पूरा करें। कोई विकल्प न दिखे तो support ticket भेजें; minimum limit या processing time का अनुमान न लगाएँ।",
+       "Open Wallet and review the available withdrawal or redemption options and their terms. Meet the displayed minimum amount, eligible-balance and verification requirements. If no option is shown, submit a support ticket; do not assume a limit or processing time."),
+      ("Coins (Charge ₹) और Esprot में क्या फर्क है? / Difference between Coins and ₹?",
+       "Coins (Charge ₹) और Tunament Join अलग-अलग coin balances हैं। इनका उपयोग platform-এ যেভাবে নির্ধারিত ও প্রদর্শিত আছে, সেভাবেই হবে। Wallet या संबंधित section में प्रत्येक coin का balance और उपलब्ध use देखें; एक coin दूसरे में automatically convert হবে ধরে নেবেন না।",
+       "Coins (Charge ₹) and Join Tunament are separate coin balances. Their uses depend on the options defined and displayed by the platform. Check Wallet or the relevant section for each balance and its permitted use; do not assume they convert automatically."),
+      ("Room ID और Password कहाँ मिलेगा? / Where to find Room ID & Password?",
+       "Tournament में register/join करने के बाद eligible players अपने tournament या match details page में room information देख सकते हैं, जब admin उसे publish करे। अगर details अभी नहीं दिख रहीं, तो match instructions और announcements check करें।",
+       "After registering for a tournament, eligible players can find room details on the tournament or match page once the admin publishes them. If they are not visible yet, check the match instructions and announcements."),
+      ("Referral code कैसे use करें? / How to use referral code?",
+       "Referral या Rewards section खोलें। जहाँ referral code डालने का field उपलब्ध हो, code सही-सही enter करके Submit/Apply दबाएँ। Code पहले से use हुआ हो, expired हो या eligibility पूरी न हो तो reward नहीं मिल सकता।",
+       "Open the Referral or Rewards section. If a referral-code field is available, enter the code accurately and tap Submit/Apply. A code may not qualify if it has already been used, expired, or its eligibility conditions are unmet."),
+      ("Tournament result कब आएगा? / When will tournament results come?",
+       "Results match verification और admin approval के बाद publish किए जाते हैं। Tournament page और Leaderboard देखते रहें। Result pending हो तो verification पूरा होने तक प्रतीक्षा करें; कोई निश्चित समय तभी मानें जब platform पर announce किया गया हो।",
+       "Results are published after match verification and admin approval. Check the tournament page and Leaderboard. If a result is pending, wait for verification; rely on a specific timeline only if the platform announces one."),
+      ("App background कैसे change करें? / How to change app background?",
+       "अगर आपके account में theme या appearance option enabled है, तो Settings खोलकर उपलब्ध theme चुनें और Save/Apply करें। अगर background customization का option नहीं दिखता, तो यह सुविधा अभी आपके version में उपलब्ध नहीं हो सकती।",
+       "If theme or appearance settings are enabled for your account, open Settings, choose an available theme, and tap Save/Apply. If no background-customization option appears, the feature may not be available in your version."),
+      ("Daily Check-in कैसे काम करता है? / How does Daily Check-in work?",
+       "Wallet या Daily Check-in section खोलें और आज का check-in button उपलब्ध होने पर उसे claim करें। Reward और अगली check-in की eligibility screen पर दिखाई गई rules के अनुसार होगी। Claim करने के बाद balance/history check करें।",
+       "Open Wallet or Daily Check-in and claim today’s check-in when the button is available. Reward amounts and eligibility for the next check-in follow the rules shown on screen. After claiming, check your balance or history."),
+      ("Gift Card withdrawal कैसे करें? / How to withdraw via Gift Card?",
+       "Gift Card redemption तभी करें जब Wallet में यह option उपलब्ध हो। उपलब्ध gift card type चुनें, दिखाई गई instructions और eligibility पढ़ें, फिर required details confirm करें। अगर option नहीं दिखता, तो platform पर gift card withdrawal enabled नहीं है—support ticket से पूछें।",
+       "Use Gift Card redemption only if this option is available in Wallet. Select an offered gift-card type, review the displayed instructions and eligibility, and confirm the required details. If the option is absent, gift-card withdrawal is not enabled on the platform; ask through a support ticket."),
+      ("Account block हो गया तो क्या करें? / What if account is blocked?",
+       "अगर account block हो गया है, तो Account page से Support Ticket खोलें और अपना registered account detail, समस्या का संक्षिप्त विवरण तथा संबंधित screenshot (यदि हो) भेजें। Password या OTP कभी share न करें। Admin review के बाद जवाब देगा।",
+       "If your account is blocked, open Support Ticket from the Account page and submit your registered account details, a short explanation, and a relevant screenshot if available. Never share your password or OTP. The admin will respond after review."),
+      ("Leaderboard में rank कैसे improve करें? / How to improve leaderboard rank?",
+       "Eligible tournaments में नियमित और fair तरीके से participate करें, match rules follow करें और सही result/proof submit करें। Rank verified scores और platform के scoring rules पर निर्भर करती है। Cheats, exploits या fake submissions से बचें।",
+       "Participate consistently and fairly in eligible tournaments, follow match rules, and submit accurate result proof. Rank depends on verified scores and the platform’s scoring rules. Avoid cheats, exploits, or false submissions.")
+    ] %}
+    {% for question, hindi, english in faqs %}
+    <details class="zx-faq-item">
+      <summary class="zx-faq-q">
+        <span class="zx-faq-num">Q{{ loop.index }}</span>
+        <span class="zx-faq-mark" aria-hidden="true">?</span>
+        <span class="zx-faq-question">{{ question }}</span>
+        <span class="zx-faq-arrow" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="zx-faq-answer"><div class="zx-faq-answer-inner">
+        <p><strong>हिंदी:</strong> {{ hindi }}<br><br><strong>English:</strong> {{ english }}</p>
+      </div></div>
+    </details>
+    {% endfor %}
+  </section>
+  <div class="zx-faq-foot">✦ CREATED BY ZX OM FF ✦</div>
+</div>
+<script>
+document.querySelectorAll('.zx-faq-item').forEach(item => {
+  item.addEventListener('toggle', () => {
+    if (!item.open) return;
+    // Keep multiple answers available; each item toggles independently.
+  });
+});
+</script>
+{% endblock %}

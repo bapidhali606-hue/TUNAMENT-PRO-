@@ -45,6 +45,21 @@
     background:rgba(56,189,248,.12);color:#0284c7;flex-shrink:0;
   }
   .zx-chev{opacity:.55;font-size:1.15rem;line-height:1;}
+  .zx-contact-options{display:grid;gap:10px;padding:12px 14px 14px;background:rgba(2,6,23,.28);border-bottom:1px solid rgba(148,163,184,.16);}
+  .zx-contact-options[hidden]{display:none!important;}
+  .zx-contact-link{display:flex;align-items:center;gap:12px;min-height:58px;padding:11px 13px;border-radius:15px;text-decoration:none!important;color:#f8fafc!important;background:rgba(2,6,23,.72);border:1px solid;transition:transform .16s ease,box-shadow .16s ease;}
+  .zx-contact-link:active{transform:scale(.985);}
+  .zx-contact-link.whatsapp{border-color:rgba(0,220,105,.8);box-shadow:0 0 14px rgba(0,220,105,.18);}
+  .zx-contact-link.telegram{border-color:rgba(45,145,255,.8);box-shadow:0 0 14px rgba(45,145,255,.18);}
+  .zx-contact-brand{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:1.25rem;font-weight:900;flex-shrink:0;}
+  .zx-contact-link.whatsapp .zx-contact-brand{background:rgba(0,220,105,.16);color:#00df78;}
+  .zx-contact-link.telegram .zx-contact-brand{background:rgba(45,145,255,.16);color:#42a5ff;}
+  .zx-contact-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px;}
+  .zx-contact-copy strong{font-size:.88rem;line-height:1.2;}
+  .zx-contact-copy small{font-size:.72rem;opacity:.72;font-weight:500;}
+  .zx-contact-arrow{font-size:1.45rem;opacity:.85;}
+  .zx-pm-contact-options{padding:10px 12px 13px;}
+  body:not(.dark):not([data-theme="dark"]) .zx-contact-link{background:#f8fafc;color:#0f172a!important;}
 
   .zx-switch{position:relative;display:inline-block;width:48px;height:26px;flex-shrink:0;}
   .zx-switch input{opacity:0;width:0;height:0;}
@@ -93,18 +108,18 @@
 
   <div class="zx-list-card">
     <a class="zx-nav-row" href="/tournaments"><span class="zx-nav-left"><span class="zx-nav-ico">🎮</span><span>My Joined Matches</span></span><span class="zx-chev">›</span></a>
-    <a class="zx-nav-row" href="/tournaments"><span class="zx-nav-left"><span class="zx-nav-ico">🏆</span><span>My Results</span></span><span class="zx-chev">›</span></a>
+    <a class="zx-nav-row" href="/matches?tab=results"><span class="zx-nav-left"><span class="zx-nav-ico">🏆</span><span>My Results</span></span><span class="zx-chev">›</span></a>
     <button type="button" class="zx-nav-row" onclick="zxInfoModal('Achievements','Unlocked milestones, headshot streaks & tournament badges will appear here.')"><span class="zx-nav-left"><span class="zx-nav-ico">🎖️</span><span>Achievements</span></span><span class="zx-chev">›</span></button>
     <a class="zx-nav-row" href="/wallet"><span class="zx-nav-left"><span class="zx-nav-ico">💳</span><span>Wallet</span></span><span class="zx-chev">›</span></a>
     <button type="button" class="zx-nav-row vip-row" onclick="zxInfoModal('VIP Membership','Priority Room ID access, bonus coin multipliers & VIP squad perks.')"><span class="zx-nav-left"><span class="zx-nav-ico">👑</span><span>VIP Membership</span></span><span class="zx-chev">›</span></button>
     <a class="zx-nav-row" href="/leaderboard"><span class="zx-nav-left"><span class="zx-nav-ico">📊</span><span>Leaderboard</span></span><span class="zx-chev">›</span></a>
-    <a class="zx-nav-row" href="{{ site.telegram_link or 'https://t.me/Zx_OM_FF_07' }}" target="_blank" rel="noopener"><span class="zx-nav-left"><span class="zx-nav-ico">🎧</span><span>Help &amp; Support</span></span><span class="zx-chev">›</span></a>
+    <a class="zx-nav-row" href="/support"><span class="zx-nav-left"><span class="zx-nav-ico">🎧</span><span>Help &amp; Support</span></span><span class="zx-chev">›</span></a>
     <a class="zx-nav-row" href="{{ site.whatsapp_link or 'https://wa.me/19289142507' }}" target="_blank" rel="noopener"><span class="zx-nav-left"><span class="zx-nav-ico">🎫</span><span>Support Ticket</span></span><span class="zx-chev">›</span></a>
     <button type="button" class="zx-nav-row" onclick="zxInfoModal('Settings','Use Theme toggle for Dark/Light mode or Change Password above.')"><span class="zx-nav-left"><span class="zx-nav-ico">⚙️</span><span>Settings</span></span><span class="zx-chev">›</span></button>
     <button type="button" class="zx-nav-row" onclick="zxInfoModal('Privacy Policy','Your IGN, UID, and session data are used only for match verification and payouts.')"><span class="zx-nav-left"><span class="zx-nav-ico">🛡️</span><span>Privacy Policy</span></span><span class="zx-chev">›</span></button>
     <button type="button" class="zx-nav-row" onclick="zxInfoModal('Terms & Conditions','Fair play rules apply to all BR/CS tournaments. Exploits or fake claims result in bans.')"><span class="zx-nav-left"><span class="zx-nav-ico">📄</span><span>Terms &amp; Conditions</span></span><span class="zx-chev">›</span></button>
     <button type="button" class="zx-nav-row" onclick="zxInfoModal('About Us','ZX OM FF — Esports tournament & room alert platform.')"><span class="zx-nav-left"><span class="zx-nav-ico">ⓘ</span><span>About Us</span></span><span class="zx-chev">›</span></button>
-    <a class="zx-nav-row" href="{{ site.telegram_link or 'https://t.me/Zx_OM_FF_07' }}" target="_blank" rel="noopener"><span class="zx-nav-left"><span class="zx-nav-ico">📞</span><span>Contact Support</span></span><span class="zx-chev">›</span></a>
+    <a class="zx-nav-row" href="{{ url_for('faq_page') }}"><span class="zx-nav-left"><span class="zx-nav-ico">☎</span><span>Contact Support</span></span><span class="zx-chev">›</span></a>
   </div>
 
   
@@ -135,6 +150,23 @@
 </div>
 
 <script>
+  function zxToggleContactOptions(){
+    const panel=document.getElementById("zxContactOptions");
+    const btn=document.querySelector(".zx-contact-toggle");
+    const chev=document.getElementById("zxContactChevron");
+    if(!panel||!btn)return;
+    const opening=panel.hidden; panel.hidden=!opening;
+    btn.setAttribute("aria-expanded",String(opening));
+    if(chev)chev.textContent=opening?"⌃":"⌄";
+  }
+  function zxTogglePmContactOptions(btn){
+    const panel=document.getElementById("zxPmContactOptions");
+    if(!panel||!btn)return;
+    const opening=panel.hidden; panel.hidden=!opening;
+    btn.setAttribute("aria-expanded",String(opening));
+    const chev=btn.querySelector(".zx-pm-chev");
+    if(chev)chev.textContent=opening?"⌃":"⌄";
+  }
   function zxCloseAccModals(){ document.querySelectorAll(".zx-acc-modal").forEach(m => m.classList.remove("open")); }
   function zxOpenPassModal(){ zxCloseAccModals(); document.getElementById("zxPassModalFull")?.classList.add("open"); }
   function zxInfoModal(title, body){
@@ -166,6 +198,8 @@
 
 {% endblock %}
 {% block content %}
+
+
 <style id="zxHideSmallLogout">
   .zx-pm-wrap ~ * a[href*="logout"]:not(.zx-pm-logout),
   .zx-pm-wrap ~ * button[data-action*="logout"]:not(.zx-pm-logout),
@@ -223,6 +257,19 @@
   <p class="subtle" style="font-size:0.78rem;margin:0;">Coin exchange is currently paused by Admin.</p>
   {% endif %}
 </div>
+
+<!-- REFERRAL QUICK BANNER -->
+<a href="/refer" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(56,189,248,0.18),rgba(139,92,246,0.18));border:1px solid rgba(56,189,248,0.4);text-decoration:none;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.28);">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span style="font-size:1.5rem;">🎁</span>
+    <div>
+      <div style="font-weight:800;font-size:0.94rem;">Refer &amp; Earn Coins</div>
+      <div style="font-size:0.75rem;color:#cbd5e1;">Share your link &amp; get <b>20 Coins</b> per friend</div>
+    </div>
+  </div>
+  <span style="color:#38bdf8;font-weight:900;font-size:1.1rem;">→</span>
+</a>
+
 
 <div id="accountSettingsPanel" style="display:none;">
   <div class="grid grid-2 anim-in">
@@ -336,30 +383,18 @@
 
   <div class="zx-pm-list">
     <a class="zx-pm-row" href="/tournaments"><span class="zx-pm-left"><span>🎮</span><span>My Joined Matches</span></span><span class="zx-pm-chev">›</span></a>
-    <a class="zx-pm-row" href="/tournaments"><span class="zx-pm-left"><span>🏆</span><span>My Results</span></span><span class="zx-pm-chev">›</span></a>
-    <button type="button" class="zx-pm-row" onclick="zxPmInfo('Achievements','Unlocked milestones, headshot streaks & tournament badges will appear here.')"><span class="zx-pm-left"><span>🎖️</span><span>Achievements</span></span><span class="zx-pm-chev">›</span></button>
+    <a class="zx-pm-row" href="/matches?tab=results"><span class="zx-pm-left"><span>🏆</span><span>My Results</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="/account/page/achievements"><span class="zx-pm-left"><span>🎖️</span><span>Achievements</span></span><span class="zx-pm-chev">›</span></a>
     <a class="zx-pm-row" href="/wallet"><span class="zx-pm-left"><span>💳</span><span>Wallet</span></span><span class="zx-pm-chev">›</span></a>
-    <button type="button" class="zx-pm-row vip" onclick="zxPmInfo('VIP Membership','Priority Room ID access, bonus coin multipliers & VIP squad perks.')"><span class="zx-pm-left"><span>👑</span><span>VIP Membership</span></span><span class="zx-pm-chev">›</span></button>
+    <a class="zx-pm-row vip" href="/account/page/vip"><span class="zx-pm-left"><span>👑</span><span>VIP Membership</span></span><span class="zx-pm-chev">›</span></a>
     <a class="zx-pm-row" href="/leaderboard"><span class="zx-pm-left"><span>📊</span><span>Leaderboard</span></span><span class="zx-pm-chev">›</span></a>
-    <a class="zx-pm-row" href="https://t.me/Zx_OM_FF_07" target="_blank" rel="noopener"><span class="zx-pm-left"><span>🎧</span><span>Help &amp; Support</span></span><span class="zx-pm-chev">›</span></a>
-    <a class="zx-pm-row" href="https://wa.me/19289142507" target="_blank" rel="noopener"><span class="zx-pm-left"><span>🎫</span><span>Support Ticket</span></span><span class="zx-pm-chev">›</span></a>
-    <button type="button" class="zx-pm-row" onclick="zxPmInfo('Settings','Use Theme toggle for Dark/Light mode or Change Password above.')"><span class="zx-pm-left"><span>⚙️</span><span>Settings</span></span><span class="zx-pm-chev">›</span></button>
-    <button type="button" class="zx-pm-row" onclick="zxPmInfo('Privacy Policy','Your IGN, UID, and session data are used only for match verification and payouts.')"><span class="zx-pm-left"><span>🛡️</span><span>Privacy Policy</span></span><span class="zx-pm-chev">›</span></button>
-    <button type="button" class="zx-pm-row" onclick="zxPmInfo('Terms & Conditions','Fair play rules apply to all BR/CS tournaments. Exploits or fake claims result in bans.')"><span class="zx-pm-left"><span>📄</span><span>Terms &amp; Conditions</span></span><span class="zx-pm-chev">›</span></button>
-    <button type="button" class="zx-pm-row" onclick="zxPmInfo('About Us','ZX Esprot
-Version 1.0.0
-
-Our Mission
-ZX Esprot is a skill-based esports tournament platform designed to bring competitive mobile gaming to everyone. We provide a fair, transparent, and exciting environment for gamers to showcase their skills.
-
-What We Offer
-Free tournaments for popular mobile games including Free Fire and Call of Duty. Participate in daily quizzes, solve puzzles, and climb the leaderboard to earn rewards.
-
-Our Vision
-To become the leading esports platform for mobile gamers, fostering a community built on fair play, skill development, and competitive excellence.
-
-This app is not affiliated with official game publishers like Free Fire or Call of Duty.')"><span class="zx-pm-left"><span>ⓘ</span><span>About Us</span></span><span class="zx-pm-chev">›</span></button>
-    <a class="zx-pm-row" href="https://t.me/Zx_OM_FF_07" target="_blank" rel="noopener"><span class="zx-pm-left"><span>📞</span><span>Contact Support</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="/support"><span class="zx-pm-left"><span>🎧</span><span>Help &amp; Support</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="/support"><span class="zx-pm-left"><span>🎫</span><span>Support Ticket</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="/account/page/settings"><span class="zx-pm-left"><span>⚙️</span><span>Settings</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="/account/page/privacy"><span class="zx-pm-left"><span>🛡️</span><span>Privacy Policy</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="/account/page/terms"><span class="zx-pm-left"><span>📄</span><span>Terms &amp; Conditions</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="/account/page/about"><span class="zx-pm-left"><span>ⓘ</span><span>About Us</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="{{ url_for('faq_page') }}"><span class="zx-pm-left"><span>☎</span><span>Contact Support</span></span><span class="zx-pm-chev">›</span></a>
   </div>
 
   <form method="post" action="/logout" style="margin:0;"></form>

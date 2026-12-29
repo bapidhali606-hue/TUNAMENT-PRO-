@@ -4,6 +4,12 @@
 <div class="card anim-in" style="max-width:430px;margin:16px auto;">
   <h2 style="margin-bottom:4px;">Create account</h2>
   <p class="section-sub" style="margin-bottom:12px;">Join {{ site.platform_name }} tournaments</p>
+  {% if ref_code %}
+  <div style="margin-bottom:12px;padding:10px 12px;border-radius:12px;background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.35);font-size:0.82rem;color:#6ee7b7;display:flex;align-items:center;gap:8px;">
+    <span>🎁</span>
+    <span>Referral code <b>{{ ref_code }}</b> applied! You will get <b>{{ ref_cfg.new_user_coins if ref_cfg else 20 }} Coins</b> bonus after signup.</span>
+  </div>
+  {% endif %}
   <form id="regForm">
     <input type="hidden" name="next" value="{{ next_url or '' }}">
     <label>Full Name</label>
@@ -17,17 +23,23 @@
     </div>
     <div class="grid grid-2">
       <div><label>Game Name</label><input class="input" name="game_name" required placeholder="In-game name"></div>
-      <div><label>Game UID</label><input class="input" name="game_uid" required placeholder="Player UID"></div>
+      <div><label>Game UID</label><input class="input" id="regGameUid" name="game_uid" required inputmode="numeric" pattern="[0-9]+" placeholder="Numbers only"></div>
     </div>
     <label>Mobile Number</label>
     <input class="input" name="mobile_number" required placeholder="+91 9876543210">
-    <button class="btn btn-primary btn-block">Create Account</button>
+    <label>Referral Code <span class="muted" style="font-weight:400;">(Optional — Get {{ ref_cfg.new_user_coins if ref_cfg else 20 }} Coins)</span></label>
+    <input class="input" id="referralCodeInput" name="referral_code" value="{{ ref_code or '' }}" placeholder="Enter referral code (e.g. ZXAB12CD)" style="text-transform:uppercase;letter-spacing:0.06em;">
+    <button class="btn btn-primary btn-block" style="margin-top:6px;">Create Account</button>
   </form>
   <p style="text-align:center;margin-top:12px;font-size:0.78rem;" class="muted">Already registered? <a href="/login{% if next_url %}?next={{ next_url|urlencode }}{% endif %}">Login</a></p>
 </div>
 {% endblock %}
 {% block scripts %}
 <script>
+const refInput = document.getElementById("referralCodeInput");
+if (refInput) {
+  refInput.addEventListener("input", () => { refInput.value = refInput.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); });
+}
 document.getElementById("regForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {

@@ -244,18 +244,18 @@
       <span class="zx-nav-left"><span class="zx-nav-ico">🏆</span><span>My Results</span></span>
       <span class="zx-chev">›</span>
     </a>
-    <button type="button" class="zx-nav-row" onclick="zxInfoModal('Achievements', 'Unlocked milestones, headshot streaks & tournament badges will appear here.')">
+    <a class="zx-nav-row" href="/account/page/achievements">
       <span class="zx-nav-left"><span class="zx-nav-ico">🎖️</span><span>Achievements</span></span>
       <span class="zx-chev">›</span>
-    </button>
+    </a>
     <a class="zx-nav-row" href="/wallet">
       <span class="zx-nav-left"><span class="zx-nav-ico">💳</span><span>Wallet</span></span>
       <span class="zx-chev">›</span>
     </a>
-    <button type="button" class="zx-nav-row vip-row" onclick="zxInfoModal('VIP Membership', 'Priority Room ID access, bonus coin multipliers & VIP squad perks.')">
+    <a class="zx-nav-row vip-row" href="/account/page/vip">
       <span class="zx-nav-left"><span class="zx-nav-ico">👑</span><span>VIP Membership</span></span>
       <span class="zx-chev">›</span>
-    </button>
+    </a>
     <a class="zx-nav-row" href="/leaderboard">
       <span class="zx-nav-left"><span class="zx-nav-ico">📊</span><span>Leaderboard</span></span>
       <span class="zx-chev">›</span>
@@ -268,24 +268,24 @@
       <span class="zx-nav-left"><span class="zx-nav-ico">🎫</span><span>Support Ticket</span></span>
       <span class="zx-chev">›</span>
     </a>
-    <button type="button" class="zx-nav-row" onclick="zxOpenSettingsModal()">
+    <a class="zx-nav-row" href="/account/page/settings">
       <span class="zx-nav-left"><span class="zx-nav-ico">⚙️</span><span>Settings</span></span>
       <span class="zx-chev">›</span>
-    </button>
-    <button type="button" class="zx-nav-row" onclick="zxInfoModal('Privacy Policy', 'Your IGN, UID, and session data are used only for match verification and payouts.')">
+    </a>
+    <a class="zx-nav-row" href="/account/page/privacy">
       <span class="zx-nav-left"><span class="zx-nav-ico">🛡️</span><span>Privacy Policy</span></span>
       <span class="zx-chev">›</span>
-    </button>
-    <button type="button" class="zx-nav-row" onclick="zxInfoModal('Terms & Conditions', 'Fair play rules apply to all BR/CS tournaments. Exploits or fake claims result in bans.')">
+    </a>
+    <a class="zx-nav-row" href="/account/page/terms">
       <span class="zx-nav-left"><span class="zx-nav-ico">📄</span><span>Terms &amp; Conditions</span></span>
       <span class="zx-chev">›</span>
-    </button>
-    <button type="button" class="zx-nav-row" onclick="zxInfoModal('About Us', 'ZX OM FF — Esports tournament & room alert platform.')">
+    </a>
+    <a class="zx-nav-row" href="/account/page/about">
       <span class="zx-nav-left"><span class="zx-nav-ico">ⓘ</span><span>About Us</span></span>
       <span class="zx-chev">›</span>
-    </button>
-    <a class="zx-nav-row" href="{{ site.telegram_link or 'https://t.me/Zx_OM_FF_07' }}" target="_blank" rel="noopener">
-      <span class="zx-nav-left"><span class="zx-nav-ico">📞</span><span>Contact Support</span></span>
+    </a>
+    <a class="zx-nav-row" href="{{ site.telegram_link or 'https://whatsapp.com/channel/0029VbENFrDBKfhw8dgvMt3N' }}" target="_blank" rel="noopener">
+      <span class="zx-nav-left"><span class="zx-nav-ico">📞</span><span>WH. Contact Support</span></span>
       <span class="zx-chev">›</span>
     </a>
   </div>
@@ -434,17 +434,17 @@
   <div class="zx-pm-list">
     <a class="zx-pm-row" href="/matches"><span class="zx-pm-left"><span>🎮</span><span>My Joined Matches</span></span><span class="zx-pm-chev">›</span></a>
     <a class="zx-pm-row" href="/matches?tab=results"><span class="zx-pm-left"><span>🏆</span><span>My Results</span></span><span class="zx-pm-chev">›</span></a>
-    <button type="button" class="zx-pm-row" onclick="zxPmInfo('Achievements','Unlocked milestones, headshot streaks & tournament badges will appear here.')"><span class="zx-pm-left"><span>🎖️</span><span>Achievements</span></span><span class="zx-pm-chev">›</span></button>
+    <a class="zx-pm-row" href="/account/page/achievements"><span class="zx-pm-left"><span>🎖️</span><span>Achievements</span></span><span class="zx-pm-chev">›</span></a>
     <a class="zx-pm-row" href="/wallet"><span class="zx-pm-left"><span>💳</span><span>Wallet</span></span><span class="zx-pm-chev">›</span></a>
-    <button type="button" class="zx-pm-row vip" onclick="zxPmInfo('VIP Membership','Priority Room ID access, bonus coin multipliers & VIP squad perks.')"><span class="zx-pm-left"><span>👑</span><span>VIP Membership</span></span><span class="zx-pm-chev">›</span></button>
+    <a class="zx-pm-row vip" href="/account/page/vip"><span class="zx-pm-left"><span>👑</span><span>VIP Membership</span></span><span class="zx-pm-chev">›</span></a>
     <a class="zx-pm-row" href="/leaderboard"><span class="zx-pm-left"><span>📊</span><span>Leaderboard</span></span><span class="zx-pm-chev">›</span></a>
-    <a class="zx-pm-row" href="https://t.me/Zx_OM_FF_07" target="_blank" rel="noopener"><span class="zx-pm-left"><span>🎧</span><span>Help &amp; Support</span></span><span class="zx-pm-chev">›</span></a>
-    <a class="zx-pm-row" href="https://wa.me/19289142507" target="_blank" rel="noopener"><span class="zx-pm-left"><span>🎫</span><span>Support Ticket</span></span><span class="zx-pm-chev">›</span></a>
-    <button type="button" class="zx-pm-row" onclick="zxPmInfo('Settings','Use Theme toggle for Dark/Light mode or Change Password above.')"><span class="zx-pm-left"><span>⚙️</span><span>Settings</span></span><span class="zx-pm-chev">›</span></button>
-    <button type="button" class="zx-pm-row" onclick="zxPmInfo('Privacy Policy','Your IGN, UID, and session data are used only for match verification and payouts.')"><span class="zx-pm-left"><span>🛡️</span><span>Privacy Policy</span></span><span class="zx-pm-chev">›</span></button>
-    <button type="button" class="zx-pm-row" onclick="zxPmInfo('Terms & Conditions','Fair play rules apply to all BR/CS tournaments. Exploits or fake claims result in bans.')"><span class="zx-pm-left"><span>📄</span><span>Terms &amp; Conditions</span></span><span class="zx-pm-chev">›</span></button>
+    <a class="zx-pm-row" href="/support"><span class="zx-pm-left"><span>🎧</span><span>Help &amp; Support</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="/support"><span class="zx-pm-left"><span>🎫</span><span>Support Ticket</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="/account/page/settings"><span class="zx-pm-left"><span>⚙️</span><span>Settings</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="/account/page/privacy"><span class="zx-pm-left"><span>🛡️</span><span>Privacy Policy</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="/account/page/terms"><span class="zx-pm-left"><span>📄</span><span>Terms &amp; Conditions</span></span><span class="zx-pm-chev">›</span></a>
     <button type="button" class="zx-pm-row" onclick="zxPmInfo('About Us','ZX OM FF — Esports tournament & room alert platform.')"><span class="zx-pm-left"><span>ⓘ</span><span>About Us</span></span><span class="zx-pm-chev">›</span></button>
-    <a class="zx-pm-row" href="https://t.me/Zx_OM_FF_07" target="_blank" rel="noopener"><span class="zx-pm-left"><span>📞</span><span>Contact Support</span></span><span class="zx-pm-chev">›</span></a>
+    <a class="zx-pm-row" href="https://whatsapp.com/channel/0029VbENFrDBKfhw8dgvMt3N" target="_blank" rel="noopener"><span class="zx-pm-left"><span>📞</span><span>WH. Contact Support</span></span><span class="zx-pm-chev">›</span></a>
   </div>
 
   <a class="zx-pm-logout" href="/logout"><span>↪</span><span>Logout</span></a>
