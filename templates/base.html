@@ -6,9 +6,9 @@
   <meta name="csrf-token" content="{{ csrf_token }}">
   <meta name="theme-color" content="#070A10">
   <title>{% block title %}{{ site.platform_name }} — Esports{% endblock %}</title>
-  <link rel="icon" type="image/svg+xml" href="{{ site.logo_url }}">
+  <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg?v=20261230">
   <link rel="manifest" href="/static/manifest.json">
-  <link rel="stylesheet" href="/static/css/style.css?v=9">
+  <link rel="stylesheet" href="/static/css/style.css?v=20261230">
 
 <style id="zxCustomSvgNav">
   .zx-nav-svg{width:19px;height:19px;display:block;flex-shrink:0;}
@@ -81,10 +81,22 @@
     width:18px !important;height:18px !important;
   }
 </style>
+<style id="zxAdminCustomTheme">
+:root {
+ --accent: {{ site.theme_primary or '#10B981' }};
+ --accent-hover: {{ site.theme_secondary or '#06B6D4' }};
+ --accent-soft: color-mix(in srgb, {{ site.theme_primary or '#10B981' }} 15%, transparent);
+ --bg: {{ site.theme_background or '#080D17' }};
+ --bg-surface: {{ site.theme_surface or '#111827' }};
+}
+.btn-primary { background:linear-gradient(120deg,var(--accent),var(--accent-hover));color:#06111A;border:0; }
+.btn-primary:hover { filter:brightness(1.08); }
+.bottom-nav a.active { box-shadow:0 0 14px color-mix(in srgb,var(--accent) 28%,transparent); }
+</style>
 </head>
 <body>
   <div id="zxLoader">
-    <img src="{{ site.loader_logo_url or site.logo_url }}" class="loader-logo" alt="{{ site.brand_name or site.platform_name }}" style="border-radius:16px;object-fit:cover;">
+    <img src="{{ site.loader_logo_url or site.logo_url or '/static/images/logo.svg' }}" onerror="this.onerror=null;this.src='/static/images/logo.svg?v=20261230';" class="loader-logo"  alt="{{ site.brand_name or site.platform_name }}" style="border-radius:16px;object-fit:cover;">
     <span class="loader-title">{{ site.platform_name }}</span>
     <div class="loader-bar"><div class="loader-fill"></div></div>
   </div>
@@ -126,7 +138,7 @@
       <span class="nav-ico"><svg class="zx-nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-1.5a7 7 0 0 1 14 0V21Z"/></svg></span><span>ACCOUNT</span>
     </a>
   </nav>
-  <script src="/static/js/app.js?v=12"></script>
+  <script src="/static/js/app.js?v=20261230"></script>
   {% block scripts %}{% endblock %}
 
 

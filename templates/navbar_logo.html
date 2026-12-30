@@ -1,6 +1,2 @@
-<img
-  src="{{ navbar_logo if navbar_logo else '/static/uploads/branding/logo_b9440fb78c.png' }}"
-  alt="ZX OM FF"
-  class="navbar-logo"
-  onerror="this.onerror=null;this.src='/static/images/logo.png?v=pngfix';"
->
+{% set logo_url = navbar_logo or url_for('static', filename='images/logo.svg') %}
+<img src="{{ logo_url }}" alt="ZX OM FF" class="brand-logo" loading="eager" decoding="async" onerror="this.onerror=null;this.src='/static/images/logo.svg?v=20261230';">

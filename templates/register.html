@@ -21,6 +21,11 @@
       <input class="input" id="regPw" type="password" name="password" required minlength="6" placeholder="Min 6 characters">
       <button type="button" class="pw-eye" onclick="togglePassword('regPw')" aria-label="Show password">👁</button>
     </div>
+    <label>Confirm Password</label>
+    <div class="pw-wrap">
+      <input class="input" id="regPw2" type="password" name="confirm_password" required minlength="6" placeholder="Re-enter password">
+      <button type="button" class="pw-eye" onclick="togglePassword('regPw2')" aria-label="Show password">👁</button>
+    </div>
     <div class="grid grid-2">
       <div><label>Game Name</label><input class="input" name="game_name" required placeholder="In-game name"></div>
       <div><label>Game UID</label><input class="input" id="regGameUid" name="game_uid" required inputmode="numeric" pattern="[0-9]+" placeholder="Numbers only"></div>
@@ -32,6 +37,10 @@
     <button class="btn btn-primary btn-block" style="margin-top:6px;">Create Account</button>
   </form>
   <p style="text-align:center;margin-top:12px;font-size:0.78rem;" class="muted">Already registered? <a href="/login{% if next_url %}?next={{ next_url|urlencode }}{% endif %}">Login</a></p>
+  <button type="button" id="googleRegBtn" class="btn btn-outline btn-block" style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;font-weight:700;">
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303C33.654 32.657 29.223 36 24 36c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
+    <span>Continue to Google</span>
+  </button>
 </div>
 {% endblock %}
 {% block scripts %}
@@ -42,11 +51,109 @@ if (refInput) {
 }
 document.getElementById("regForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  const payload = Object.fromEntries(new FormData(e.target).entries());
+  if (payload.confirm_password && payload.password !== payload.confirm_password) {
+    showToast("Password ar Confirm Password mile ni.", true);
+    return;
+  }
+  const btn = e.target.querySelector("button[type='submit'], button:not([type])");
+  if (btn) btn.disabled = true;
   try {
-    const res = await apiPost("/api/register", Object.fromEntries(new FormData(e.target).entries()));
+    const res = await apiPost("/api/register", payload);
+    if (window.__zxFirebaseRegister) {
+      try {
+        const fbRes = await window.__zxFirebaseRegister(payload);
+        if (fbRes && fbRes.redirect) {
+          showToast(fbRes.message || res.message);
+          window.location.href = fbRes.redirect;
+          return;
+        }
+      } catch (_) {}
+    }
     showToast(res.message);
     window.location.href = res.redirect;
-  } catch (err) { showToast(err.message, true); }
+  } catch (err) {
+    showToast(err.message, true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 });
+</script>
+<script type="module">
+import {
+  auth,
+  googleProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult
+} from "/static/js/firebase-config.js";
+
+const nextTarget = {{ (next_url or '/dashboard')|tojson }};
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+
+async function syncGoogleSession(user) {
+  const idToken = await user.getIdToken(true);
+  const form = document.getElementById("regForm");
+  const fd = form ? new FormData(form) : new FormData();
+  const res = await fetch("/api/firebase/session", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: {
+      "Content-Type": "application/json",
+      ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {})
+    },
+    body: JSON.stringify({
+      id_token: idToken,
+      remember: true,
+      next: nextTarget,
+      profile: {
+        full_name: (fd.get("full_name") || user.displayName || "").trim(),
+        game_name: (fd.get("game_name") || user.displayName || "").trim(),
+        game_uid: (fd.get("game_uid") || "").trim(),
+        mobile_number: (fd.get("mobile_number") || "").trim(),
+        referral_code: (fd.get("referral_code") || "").trim()
+      }
+    })
+  });
+  const data = await res.json();
+  if (!res.ok || !data.ok) throw new Error(data.error || "Google sign-in failed.");
+  showToast(data.message || "Signed in with Google!");
+  window.location.href = data.redirect || nextTarget || "/dashboard";
+}
+
+getRedirectResult(auth).then(async (result) => {
+  if (result && result.user) {
+    try { await syncGoogleSession(result.user); }
+    catch (err) { showToast(err.message || "Google sign-in failed.", true); }
+  }
+}).catch(() => {});
+
+const gBtn = document.getElementById("googleRegBtn");
+if (gBtn) {
+  gBtn.addEventListener("click", async () => {
+    gBtn.disabled = true;
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      await syncGoogleSession(cred.user);
+    } catch (err) {
+      const fallbackCodes = [
+        "auth/popup-blocked",
+        "auth/operation-not-supported-in-this-environment"
+      ];
+      if (fallbackCodes.includes(err?.code)) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redErr) {
+          showToast(redErr?.message || "Google redirect failed.", true);
+        }
+      } else {
+        const msg = err?.code === "auth/unauthorized-domain" ? `Firebase Console > Authorized domains-e ${location.hostname} add koro.` : (err?.message || "Google sign-in failed."); showToast(msg, true);
+      }
+    } finally {
+      gBtn.disabled = false;
+    }
+  });
+}
 </script>
 {% endblock %}
