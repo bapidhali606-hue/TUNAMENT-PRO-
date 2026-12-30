@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <rect width="256" height="256" rx="48" fill="#070d1a"/>
-  <path d="M128 32 L208 68 V138 C208 186 174 218 128 234 C82 218 48 186 48 138 V68 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="8"/>
-  <text x="128" y="132" text-anchor="middle" fill="#f8fafc" font-family="Arial,sans-serif" font-size="60" font-weight="900">ZX</text>
-  <text x="128" y="176" text-anchor="middle" fill="#38bdf8" font-family="Arial,sans-serif" font-size="24" font-weight="800">OM FF</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="#0B0E14"/><path d="M14 32H43L14 68H43M57 32L86 68M86 32L57 68" fill="none" stroke="#10b981" stroke-width="8" stroke-linejoin="round"/></svg>
