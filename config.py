@@ -23,8 +23,8 @@ class Config:
     UPLOAD_CLAIMS_DIR = os.path.join("instance", "uploads", "claims")
     UPLOAD_AVATARS_DIR = os.path.join("static", "uploads", "avatars")
 
-    DEFAULT_ADMIN_EMAIL = os.getenv("DEFAULT_ADMIN_EMAIL", "")
-    DEFAULT_ADMIN_PASSWORD = os.getenv("DEFAULT_ADMIN_PASSWORD", "")
+    DEFAULT_ADMIN_EMAIL = os.getenv("DEFAULT_ADMIN_EMAIL", "omff7402@gmali.com")
+    DEFAULT_ADMIN_PASSWORD = os.getenv("DEFAULT_ADMIN_PASSWORD", "Admin_OM-FF@2027")
 
     # FamGateway configuration (only URL and KEY)
     FAMGATEWAY_URL = os.getenv("FAMGATEWAY_URL", "https://famgateway.in/")

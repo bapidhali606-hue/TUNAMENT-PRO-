@@ -3025,11 +3025,20 @@ def api_firebase_session():
         return jsonify({"ok": False, "error": "Invalid or expired Firebase token."}), 401
 
     uid = decoded.get("uid")
-    email = (decoded.get("email") or "").strip().lower()
+    identities = (decoded.get("firebase") or {}).get("identities") or {}
+    email = (decoded.get("email") or next(iter(identities.get("email") or []), "")).strip().lower()
     email_verified = bool(decoded.get("email_verified", False))
     provider = ((decoded.get("firebase") or {}).get("sign_in_provider") or "google.com")
+    if not email and has_key:
+        try:
+            record = fb_auth.get_user(uid, app=fb_app)
+            emails = [record.email] + [p.email for p in record.provider_data if p.provider_id == "google.com"]
+            email = next((e for e in emails if e), "").strip().lower()
+        except Exception as exc:
+            app.logger.warning("Firebase user lookup failed: %s", exc)
     if not email:
-        return jsonify({"ok": False, "error": "Google account email is required."}), 400
+        app.logger.warning("No email for Firebase login: provider=%s has_key=%s claims=%s", provider, has_key, sorted(decoded))
+        return jsonify({"ok": False, "error": "Google account email is required. (v2)"}), 400
 
     user = User.query.filter_by(firebase_uid=uid).first()
     if not user:
