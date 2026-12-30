@@ -56,7 +56,7 @@ function startRoomPopupTimer(elId, seconds = 600) {
   }
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    navigator.serviceWorker.register("/sw.js?v=20261230", { scope: "/" }).catch(() => {});
   }
 })();
 
@@ -154,8 +154,8 @@ async function sendPhoneNotification(title, body, targetUrl = "/", vibPattern = 
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   const opts = {
     body: body,
-    icon: "/static/uploads/branding/logo_b9440fb78c.png?v=4",
-    badge: "/static/images/notif_badge.png?v=4",
+    icon: "/static/images/zx-icon-192.png?v=20261230",
+    badge: "/static/images/zx-icon-monochrome.png?v=20261230",
     vibrate: vibPattern,
     tag: "zx-" + title.slice(0, 24),
     renotify: true,
@@ -169,7 +169,7 @@ async function sendPhoneNotification(title, body, targetUrl = "/", vibPattern = 
         return;
       }
     }
-    const n = new Notification(title, { body: body, icon: "/static/uploads/branding/logo_b9440fb78c.png?v=4" });
+    const n = new Notification(title, { body: body, icon: "/static/images/zx-icon-192.png?v=20261230" });
     n.onclick = () => { window.focus(); window.location.href = targetUrl; };
   } catch (_) {}
 }
@@ -428,25 +428,25 @@ async function checkLiveAlerts() {
 
     const steps = [
       {
-        badge: "/static/images/logo.png?v=pngfix",
+        badge: "/static/images/logo.png?v=3",
         title: `Welcome, ${playerName}!`,
         desc: "Quick setup for instant Room ID alerts, giveaway codes, and live match updates.",
         body: `<button type="button" class="btn btn-primary btn-block" style="background:linear-gradient(135deg,#00ff66,#00d4ff);color:#041018;font-weight:800;border:0;box-shadow:0 0 16px rgba(0,255,102,.35);" onclick="window.__zxNextWelcomeStep(1)">Next →</button>`
       },
       {
-        badge: "/static/images/logo.png?v=pngfix",
+        badge: "/static/images/logo.png?v=3",
         title: "Join Telegram Channel",
         desc: "Official drops, Room IDs, and tournament updates.",
         body: `<div style="display:flex;flex-direction:column;gap:8px;"><a href="${tgUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-block" style="background:linear-gradient(135deg,#0088cc,#38bdf8);border:0;box-shadow:0 0 14px rgba(56,189,248,.35);">Join Telegram Channel</a><button type="button" class="btn btn-outline btn-block" onclick="window.__zxNextWelcomeStep(2)">Next →</button></div>`
       },
       {
-        badge: "/static/images/logo.png?v=pngfix",
+        badge: "/static/images/logo.png?v=3",
         title: "Join WhatsApp Channel",
         desc: "Fast prize reminders and squad announcements.",
         body: `<div style="display:flex;flex-direction:column;gap:8px;"><a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-success btn-block" style="background:linear-gradient(135deg,#16a34a,#22c55e);border:0;box-shadow:0 0 14px rgba(34,197,94,.35);">Join WhatsApp Channel</a><button type="button" class="btn btn-outline btn-block" onclick="window.__zxNextWelcomeStep(3)">Next →</button></div>`
       },
       {
-        badge: "/static/images/logo.png?v=pngfix",
+        badge: "/static/images/logo.png?v=3",
         title: "Allow Notifications",
         desc: "Enable alerts so you never miss a Room ID.",
         body: `<div style="display:flex;flex-direction:column;gap:8px;"><button type="button" class="btn btn-primary btn-block" style="background:linear-gradient(135deg,#00ff66,#22c55e);color:#041018;font-weight:800;border:0;box-shadow:0 0 16px rgba(0,255,102,.35);" onclick="window.__zxAllowWelcomeNotif()">Allow Notifications</button><button type="button" class="btn btn-outline btn-block" onclick="window.__zxFinishWelcome(true)">Continue to Website</button></div>`
@@ -749,4 +749,33 @@ async function logoutUser() {
     const res = await apiPost("/api/logout", {});
     window.location.href = res.redirect || "/";
   } catch (e) { showToast(e.message, true); }
+}
+
+
+async function pollZxNotifications() {
+  if (!document.querySelector(".alert-bell-btn")) return;
+  if (!document.querySelector('a[href="/profile"]')) return;
+  try {
+    const response = await fetch("/api/notifications/latest", {headers: {"Accept":"application/json"}});
+    if (response.status === 401 || !response.ok) return;
+    const payload = await response.json();
+    if (!payload.ok || !Array.isArray(payload.notifications)) return;
+    const newest = payload.notifications[0];
+    if (!newest) return;
+    const key = "zx_last_notification_id";
+    const previous = Number(localStorage.getItem(key) || 0);
+    if (!previous) { localStorage.setItem(key, String(newest.id)); return; }
+    const fresh = payload.notifications.filter(item => Number(item.id) > previous).reverse();
+    fresh.forEach(item => {
+      showToast("🔔 " + item.title + ": " + item.message);
+      if ("Notification" in window && Notification.permission === "granted") {
+        sendPhoneNotification(item.title, item.message, "/account");
+      }
+    });
+    if (Number(newest.id) > previous) localStorage.setItem(key, String(newest.id));
+  } catch (_) {}
+}
+if (document.querySelector(".alert-bell-btn") && document.querySelector('a[href="/profile"]')) {
+  setTimeout(pollZxNotifications, 1800);
+  setInterval(pollZxNotifications, 30000);
 }
