@@ -6,9 +6,9 @@
   <meta name="csrf-token" content="{{ csrf_token }}">
   <meta name="theme-color" content="#0B0E14">
   <title>Admin — {{ site.platform_name }}</title>
-  <link rel="icon" type="image/svg+xml" href="{{ site.logo_url }}">
+  <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg?v=20261230">
   <link rel="manifest" href="/static/manifest.json">
-  <link rel="stylesheet" href="/static/css/style.css?v=9">
+  <link rel="stylesheet" href="/static/css/style.css?v=20261230">
 
 
 
@@ -37,13 +37,25 @@
     white-space: nowrap;
   }
 </style>
+<style id="zxAdminCustomTheme">
+:root {
+ --accent: {{ site.theme_primary or '#10B981' }};
+ --accent-hover: {{ site.theme_secondary or '#06B6D4' }};
+ --accent-soft: color-mix(in srgb, {{ site.theme_primary or '#10B981' }} 15%, transparent);
+ --bg: {{ site.theme_background or '#080D17' }};
+ --bg-surface: {{ site.theme_surface or '#111827' }};
+}
+.btn-primary { background:linear-gradient(120deg,var(--accent),var(--accent-hover));color:#06111A;border:0; }
+.btn-primary:hover { filter:brightness(1.08); }
+.bottom-nav a.active { box-shadow:0 0 14px color-mix(in srgb,var(--accent) 28%,transparent); }
+</style>
 </head>
 <body style="padding-bottom:24px;">
   <header class="admin-topbar">
     <div style="display:flex;align-items:center;gap:10px;min-width:0;">
       <button type="button" class="hamburger-btn" onclick="toggleAdminMenu()" aria-label="Open menu" aria-expanded="false" id="adminMenuBtn">☰</button>
       <a href="/admin" style="display:inline-flex;align-items:center;gap:8px;color:var(--text);min-width:0;">
-        <img src="{{ site.logo_url }}" alt="ZX OM FF" style="width:26px;height:26px;border-radius:7px;flex-shrink:0;">
+        <img src="{{ site.logo_url }}" alt="ZX OM FF" onerror="this.onerror=null;this.src='/static/images/logo.svg?v=20261230';" style="width:26px;height:26px;border-radius:7px;flex-shrink:0;">
         <span class="admin-brand-title">{{ site.platform_name }} Admin</span>
       </a>
     </div>
@@ -67,7 +79,7 @@
   <aside id="adminDrawer" class="admin-drawer" aria-hidden="true">
     <div class="admin-drawer-head">
       <div style="display:flex;align-items:center;gap:8px;">
-        <img src="{{ site.logo_url }}" alt="ZX" style="width:24px;height:24px;border-radius:6px;">
+        <img src="{{ site.logo_url }}" alt="ZX" onerror="this.onerror=null;this.src='/static/images/logo.svg?v=20261230';" style="width:24px;height:24px;border-radius:6px;">
         <strong style="font-size:0.86rem;letter-spacing:0.03em;">ADMIN MENU</strong>
       </div>
       <button type="button" class="icon-btn" onclick="toggleAdminMenu(false)" aria-label="Close Menu">✕</button>
@@ -109,7 +121,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  <script src="/static/js/app.js?v=12"></script>
+  <script src="/static/js/app.js?v=20261230"></script>
   <script>
     function toggleAdminMenu(forceState) {
       const drawer = document.getElementById("adminDrawer");

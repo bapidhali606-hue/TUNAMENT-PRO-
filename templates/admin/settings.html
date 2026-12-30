@@ -5,9 +5,31 @@
   .zx-cur-btn{border:0;background:transparent;color:#94a3b8;font-size:.74rem;font-weight:800;padding:5px 10px;border-radius:7px;cursor:pointer;transition:.15s;}
   .zx-cur-btn.active-coin{background:rgba(250,204,21,.2);color:#facc15;box-shadow:inset 0 0 0 1px rgba(250,204,21,.45);}
   .zx-cur-btn.active-inr{background:rgba(56,189,248,.2);color:#38bdf8;box-shadow:inset 0 0 0 1px rgba(56,189,248,.45);}
+  .zx-theme-color{height:44px;padding:4px;cursor:pointer;}
+  .zx-theme-presets{display:flex;flex-wrap:wrap;gap:7px;}
 </style>
 
 <form id="sForm" class="grid grid-2 anim-in">
+  <div class="card" style="grid-column:1/-1;">
+    <h3 style="margin-bottom:6px;">🎨 Live Website Theme Studio</h3>
+    <p class="section-sub" style="margin-bottom:12px;">Customize button colors, page background and card surfaces across the player website and admin panel.</p>
+    <div class="grid grid-2">
+      <div><label>Primary / Button Color</label><input class="input zx-theme-color" type="color" name="theme_primary" id="theme_primary" value="{{ cfg.theme_primary or '#10B981' }}"></div>
+      <div><label>Secondary / Gradient Color</label><input class="input zx-theme-color" type="color" name="theme_secondary" id="theme_secondary" value="{{ cfg.theme_secondary or '#06B6D4' }}"></div>
+      <div><label>Page Background Color</label><input class="input zx-theme-color" type="color" name="theme_background" id="theme_background" value="{{ cfg.theme_background or '#080D17' }}"></div>
+      <div><label>Card / Surface Color</label><input class="input zx-theme-color" type="color" name="theme_surface" id="theme_surface" value="{{ cfg.theme_surface or '#111827' }}"></div>
+    </div>
+    <label style="margin-top:8px;">Quick Color Presets</label>
+    <div class="zx-theme-presets">
+      <button type="button" class="btn btn-outline btn-sm" onclick="setZxPalette('#10B981','#06B6D4','#080D17','#111827')">Emerald Cyber</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="setZxPalette('#8B5CF6','#EC4899','#10091B','#1D1530')">Purple Neon</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="setZxPalette('#F97316','#FACC15','#15100A','#24190D')">Fire Gold</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="setZxPalette('#2563EB','#06B6D4','#07111F','#101F35')">Ocean Blue</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="setZxPalette('#E11D48','#F97316','#170A10','#28121C')">Red Flame</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="setZxPalette('#14B8A6','#A3E635','#071512','#10251F')">Toxic Mint</button>
+    </div>
+    <div id="zxThemePreview" style="margin-top:12px;padding:14px;border-radius:12px;background:linear-gradient(120deg,var(--zx-prev-a,#10B981),var(--zx-prev-b,#06B6D4));color:#07111a;font-weight:800;text-align:center;">ZX OM FF — Button &amp; Theme Preview</div>
+  </div>
   <div class="card">
     <h3 style="margin-bottom:10px;">Website &amp; Branding</h3>
     <label>Website Name</label>
@@ -18,8 +40,8 @@
 
     <label>Website Logo Photo (Topbar &amp; Icon)</label>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
-      <img id="prev_logo" src="{{ cfg.logo_url or '/static/images/logo.svg' }}" alt="Logo" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid rgba(56,189,248,0.35);background:#0b1220;flex-shrink:0;">
-      <input class="input" name="logo_url" id="inp_logo" value="{{ cfg.logo_url or '/static/images/logo.svg' }}" style="margin:0;flex:1;">
+      <img id="prev_logo" src="{{ cfg.logo_url or '/static/images/logo.svg?v=20261230' }}" alt="Logo" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid rgba(56,189,248,0.35);background:#0b1220;flex-shrink:0;">
+      <input class="input" name="logo_url" id="inp_logo" value="{{ cfg.logo_url or '/static/images/logo.svg?v=20261230' }}" style="margin:0;flex:1;">
       <label class="btn btn-outline btn-sm" style="margin:0;cursor:pointer;white-space:nowrap;">
         📷 Upload
         <input type="file" accept="image/*" style="display:none;" onchange="uploadBrandImg(this, 'logo')">
@@ -28,7 +50,7 @@
 
     <label>Website Loading Screen Photo (blank = use Logo)</label>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
-      <img id="prev_loader" src="{{ cfg.loader_logo_url or cfg.logo_url or '/static/images/logo.svg' }}" alt="Loader" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid rgba(0,255,102,0.35);background:#0b1220;flex-shrink:0;">
+      <img id="prev_loader" src="{{ cfg.loader_logo_url or cfg.logo_url or '/static/images/logo.svg?v=20261230' }}" alt="Loader" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid rgba(0,255,102,0.35);background:#0b1220;flex-shrink:0;">
       <input class="input" name="loader_logo_url" id="inp_loader" value="{{ cfg.loader_logo_url or '' }}" placeholder="Leave blank to use Website Logo" style="margin:0;flex:1;">
       <label class="btn btn-outline btn-sm" style="margin:0;cursor:pointer;white-space:nowrap;">
         📷 Upload
@@ -118,6 +140,18 @@
 {% endblock %}
 {% block scripts %}
 <script>
+
+function setZxPalette(a,b,bg,surface) {
+  const values={theme_primary:a,theme_secondary:b,theme_background:bg,theme_surface:surface};
+  Object.entries(values).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value;});
+  updateZxThemePreview();
+}
+function updateZxThemePreview() {
+  const preview=document.getElementById("zxThemePreview");
+  if(preview){preview.style.setProperty("--zx-prev-a",document.getElementById("theme_primary").value);preview.style.setProperty("--zx-prev-b",document.getElementById("theme_secondary").value);}
+}
+document.querySelectorAll(".zx-theme-color").forEach(el=>el.addEventListener("input",updateZxThemePreview));
+updateZxThemePreview();
 
 function setBonusCur(field, val, btn) {
   document.getElementById("inp_" + field).value = val;
