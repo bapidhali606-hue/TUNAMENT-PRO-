@@ -3008,6 +3008,28 @@ def _zx_manifest():
 
 
 
+def _lookup_google_email(id_token, uid):
+    """Ask Firebase Auth for the Google email of an already verified ID token."""
+    import urllib.request
+    api_key = os.environ.get("FIREBASE_WEB_API_KEY", "AIzaSyDtvlCEf6sx_86h_u22DQc5DEEdhO41XRE")
+    req = urllib.request.Request(
+        "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + api_key,
+        data=json.dumps({"idToken": id_token}).encode(),
+        headers={"Content-Type": "application/json", "Referer": request.host_url},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            user = json.load(resp)["users"][0]
+        if user.get("localId") != uid:
+            return ""
+        emails = [user.get("email")] + [p.get("email") for p in user.get("providerUserInfo", [])
+                                        if p.get("providerId") == "google.com"]
+        return next((e for e in emails if e), "").strip().lower()
+    except Exception as exc:
+        app.logger.warning("Firebase account lookup failed: %s", exc)
+        return ""
+
+
 @app.route("/api/firebase/session", methods=["POST"])
 @rate_limit(20, 60)
 def api_firebase_session():
@@ -3037,8 +3059,10 @@ def api_firebase_session():
         except Exception as exc:
             app.logger.warning("Firebase user lookup failed: %s", exc)
     if not email:
+        email = _lookup_google_email(id_token, uid)
+    if not email:
         app.logger.warning("No email for Firebase login: provider=%s has_key=%s claims=%s", provider, has_key, sorted(decoded))
-        return jsonify({"ok": False, "error": "Google account email is required. (v2)"}), 400
+        return jsonify({"ok": False, "error": "Google account email is required. (v3)"}), 400
 
     user = User.query.filter_by(firebase_uid=uid).first()
     if not user:
