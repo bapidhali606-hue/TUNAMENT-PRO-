@@ -1,37 +1,21 @@
-// ZX OM FF notification worker
-const ZX_NOTIFICATION_ICON = "/static/uploads/branding/logo_b9440fb78c.png?v=4";
-const ZX_NOTIFICATION_BADGE = "/static/images/notif_badge.png?v=4";
-
-self.addEventListener("push", function (event) {
-  let data = { title: "ZX OM FF", body: "You have a new notification." };
-  try {
-    if (event.data) data = event.data.json();
-  } catch (e) {}
-
-  const title = data.title || "ZX OM FF";
-  const options = {
-    body: data.body || "",
-    icon: ZX_NOTIFICATION_ICON,
-    badge: ZX_NOTIFICATION_BADGE,
-    tag: data.tag || "zx-fcm-alert",
-    data: data.data || { url: data.url || "/" }
-  };
-
-  event.waitUntil(self.registration.showNotification(title, options));
+// ZX OM FF Firebase web-push worker
+const ZX_ICON = "/static/images/zx-icon-192.png?v=20261230";
+const ZX_BADGE = "/static/images/zx-icon-monochrome.png?v=20261230";
+self.addEventListener("push", event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (_) {}
+  const data = payload.notification || payload.data || payload;
+  event.waitUntil(self.registration.showNotification(data.title || "ZX OM FF", {
+    body: data.body || data.message || "You have a new update.",
+    icon: ZX_ICON, badge: ZX_BADGE, tag: data.tag || "zx-fcm-alert",
+    data: { url: data.url || "/" }
+  }));
 });
-
-self.addEventListener("notificationclick", function (event) {
+self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "/";
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if ("focus" in client) {
-          client.navigate(targetUrl).catch(() => {});
-          return client.focus();
-        }
-      }
-      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
-    })
-  );
+  const target = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(clients=>{
+    for(const client of clients){if("focus" in client){client.navigate(target).catch(()=>{});return client.focus();}}
+    if(self.clients.openWindow)return self.clients.openWindow(target);
+  }));
 });
