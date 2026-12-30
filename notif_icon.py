@@ -1,7 +1,7 @@
 import os
 from flask import current_app
 
-DEFAULT_ICON_URL = "/static/images/logo.png?v=pngfix"
+DEFAULT_ICON_URL = "/static/images/logo.png?v=3"
 
 def get_notification_icon_url():
     try:

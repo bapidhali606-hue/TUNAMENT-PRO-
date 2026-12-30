@@ -19,6 +19,10 @@ class User(UserMixin, db.Model):
     mobile_number = db.Column(db.String(20), nullable=False, default="")
     avatar = db.Column(db.String(255), default="/static/images/default-avatar.svg")
     is_active_user = db.Column(db.Boolean, default=True, nullable=False)
+    firebase_uid = db.Column(db.String(128), unique=True, index=True, nullable=True)
+    auth_provider = db.Column(db.String(32), default="local", nullable=False)
+    email_verified = db.Column(db.Boolean, default=False, nullable=False)
+    firebase_linked_at = db.Column(db.DateTime, nullable=True)
     reset_token = db.Column(db.String(100), nullable=True)
     last_checkin_date = db.Column(db.String(20), nullable=True)
     referral_code = db.Column(db.String(24), unique=True, index=True, nullable=True)
@@ -311,11 +315,15 @@ def seed_initial_data(app_config):
         if not db.session.get(PlatformSetting, k):
             db.session.add(PlatformSetting(key=k, value=v))
 
-    if Admin.query.count() == 0:
+    # Never provision an administrator with a hard-coded/default password.
+    # A new installation must explicitly provide both values in its private .env.
+    admin_email = (app_config.get("DEFAULT_ADMIN_EMAIL") or "").strip().lower()
+    admin_password = app_config.get("DEFAULT_ADMIN_PASSWORD") or ""
+    if Admin.query.count() == 0 and admin_email and len(admin_password) >= 12:
         db.session.add(Admin(
             name="ZX OM FF Admin",
-            email=app_config["DEFAULT_ADMIN_EMAIL"],
-            password_hash=generate_password_hash(app_config["DEFAULT_ADMIN_PASSWORD"]),
+            email=admin_email,
+            password_hash=generate_password_hash(admin_password),
             role="superadmin",
         ))
 

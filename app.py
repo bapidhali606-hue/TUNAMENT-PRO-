@@ -39,6 +39,8 @@ from models import (
 
 app = Flask(__name__)
 app.config.from_object(Config)
+if not app.config.get("SECRET_KEY"):
+    raise RuntimeError("SECRET_KEY is required. Copy .env.example to .env and set a private random value.")
 
 os.makedirs(os.path.join(app.root_path, app.config["UPLOAD_CLAIMS_DIR"]), exist_ok=True)
 
@@ -71,6 +73,9 @@ def ensure_schema_migrations():
         "users": [
             ("referral_code", "VARCHAR(24)"),
             ("referred_by_id", "INTEGER"),
+            ("firebase_uid", "VARCHAR(128)"),
+            ("auth_provider", "VARCHAR(32) NOT NULL DEFAULT 'local'"),
+            ("email_verified", "BOOLEAN NOT NULL DEFAULT 0"),
         ],
     }
     with db.engine.begin() as conn:
@@ -96,6 +101,7 @@ ALLOWED_SETTING_KEYS = {
     "update_primary_url", "update_force", "update_revision",
     "onboarding_cooldown_days", "referral_enabled", "referral_referrer_coins", "referral_new_user_coins", "referral_max_uses_per_user",
     "referral_base_url", "referral_share_text", "referral_title", "referral_subtitle",
+    "theme_primary", "theme_secondary", "theme_background", "theme_surface",
 }
 VALID_TOUR_STATUSES = {"Active", "Live", "Completed", "Cancelled"}
 VALID_TICKET_STATUSES = {"open", "answered", "closed"}
@@ -461,6 +467,19 @@ def inject_globals():
 
 
 # ---------------------------------------------------------------------------
+@app.route("/api/notifications/latest")
+@login_required
+def api_notifications_latest():
+    items = Notification.query.filter(
+        (Notification.user_id == current_user.id) | (Notification.user_id.is_(None))
+    ).order_by(desc(Notification.id)).limit(5).all()
+    return jsonify({"ok": True, "notifications": [
+        {"id": n.id, "title": n.title, "message": n.message,
+         "created_at": n.created_at.isoformat() if n.created_at else ""}
+        for n in items
+    ]})
+
+
 # Player Alerts API (Room ID/Pass Immediate Popup + Vibrate + Update + New Match)
 # ---------------------------------------------------------------------------
 @app.route("/api/alerts/check")
@@ -2154,6 +2173,10 @@ def api_admin_settings_save():
             val = f"{parsed:g}"
         if k in URL_SETTING_KEYS and val.strip() and not _is_safe_http_url(val, allow_relative=(k in ("logo_url", "loader_logo_url"))):
             return jsonify({"ok": False, "error": f"Invalid URL in {k}."}), 400
+        if k in {"theme_primary", "theme_secondary", "theme_background", "theme_surface"}:
+            if not re.fullmatch(r"#[0-9a-fA-F]{6}", val.strip()):
+                return jsonify({"ok": False, "error": f"{k} must be a valid 6-digit hex color."}), 400
+            val = val.strip().upper()
 
         row = db.session.get(PlatformSetting, k)
         if row:
@@ -2719,16 +2742,31 @@ def api_admin_onboarding_delete():
 @app.route("/api/onboarding/steps")
 def api_onboarding_steps():
     db_path = os.path.join(app.instance_path, "tournament.db")
+    os.makedirs(app.instance_path, exist_ok=True)
     con = sqlite3.connect(db_path)
     con.row_factory = sqlite3.Row
+    con.execute("""
+        CREATE TABLE IF NOT EXISTS onboarding_steps (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            step_key TEXT DEFAULT 'custom',
+            badge TEXT DEFAULT 'STEP',
+            title TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            button_label TEXT DEFAULT 'Open',
+            button_url TEXT DEFAULT '',
+            button_style TEXT DEFAULT 'neon',
+            sort_order INTEGER DEFAULT 1,
+            is_active INTEGER DEFAULT 1
+        )
+    """)
     rows = [dict(r) for r in con.execute("SELECT * FROM onboarding_steps WHERE is_active=1 ORDER BY sort_order ASC, id ASC").fetchall()]
     con.close()
     cfg = get_settings_dict()
     for r in rows:
         if r["step_key"] == "telegram" and not r["button_url"]:
-            r["button_url"] = cfg.get("telegram_link") or "https://t.me/Zx_OM_FF_07"
+            r["button_url"] = cfg.get("telegram_url") or "https://t.me/Zx_OM_FF_07"
         if r["step_key"] == "whatsapp" and not r["button_url"]:
-            r["button_url"] = cfg.get("whatsapp_link") or "https://wa.me/19289142507"
+            r["button_url"] = cfg.get("whatsapp_url") or "https://wa.me/19289142507"
     return jsonify({"ok": True, "steps": rows})
 
 
@@ -2954,6 +2992,93 @@ def api_push_register():
     return jsonify({"ok": True})
 
 
+
+# === ZX_NOTIF_SW_ROUTES ===
+@app.route("/firebase-messaging-sw.js")
+def _zx_fcm_sw():
+    return app.send_static_file("firebase-messaging-sw.js")
+
+@app.route("/sw.js")
+def _zx_app_sw():
+    return app.send_static_file("sw.js")
+
+@app.route("/manifest.json")
+def _zx_manifest():
+    return app.send_static_file("manifest.json")
+
+
+
+@app.route("/api/firebase/session", methods=["POST"])
+@rate_limit(20, 60)
+def api_firebase_session():
+    d = request.get_json(silent=True) or {}
+    id_token = (d.get("id_token") or "").strip()
+    if not id_token:
+        return jsonify({"ok": False, "error": "Missing Firebase ID token."}), 400
+    try:
+        from fcm_helper import get_auth_app
+        from firebase_admin import auth as fb_auth
+        fb_app, has_key = get_auth_app()
+        decoded = fb_auth.verify_id_token(id_token, app=fb_app, check_revoked=has_key)
+    except Exception as exc:
+        app.logger.warning("Firebase token verify failed: %s", exc)
+        return jsonify({"ok": False, "error": "Invalid or expired Firebase token."}), 401
+
+    uid = decoded.get("uid")
+    email = (decoded.get("email") or "").strip().lower()
+    email_verified = bool(decoded.get("email_verified", False))
+    provider = ((decoded.get("firebase") or {}).get("sign_in_provider") or "google.com")
+    if not email:
+        return jsonify({"ok": False, "error": "Google account email is required."}), 400
+
+    user = User.query.filter_by(firebase_uid=uid).first()
+    if not user:
+        existing = User.query.filter(func.lower(User.email) == email).first()
+        if existing:
+            if not email_verified:
+                return jsonify({"ok": False, "error": "Verify your email before linking accounts."}), 409
+            user = existing
+            user.firebase_uid = uid
+            user.auth_provider = provider
+            user.email_verified = True
+            user.firebase_linked_at = datetime.utcnow()
+        else:
+            profile = d.get("profile") or {}
+            full_name = (profile.get("full_name") or decoded.get("name") or email.split("@")[0])[:100]
+            game_name = (profile.get("game_name") or full_name)[:80]
+            game_uid = "".join(c for c in str(profile.get("game_uid") or "") if c.isdigit())[:40]
+            mobile_number = (profile.get("mobile_number") or "")[:20]
+            user = User(
+                account_code=_generate_account_code(),
+                referral_code=_generate_referral_code(),
+                full_name=full_name,
+                email=email,
+                phone=mobile_number,
+                password_hash=generate_password_hash(secrets.token_urlsafe(24)),
+                game_name=game_name,
+                game_uid=game_uid,
+                mobile_number=mobile_number,
+                firebase_uid=uid,
+                auth_provider=provider,
+                email_verified=email_verified,
+                firebase_linked_at=datetime.utcnow(),
+            )
+            db.session.add(user)
+            db.session.flush()
+            db.session.add(Wallet(user_id=user.id, balance=0))
+    else:
+        user.email_verified = email_verified or user.email_verified
+        user.auth_provider = provider
+
+    if not user.is_active_user:
+        return jsonify({"ok": False, "error": "Your account is suspended. Contact support."}), 403
+
+    db.session.commit()
+    login_user(user, remember=bool(d.get("remember", True)))
+    session["zx_welcome_popup"] = True
+    red = _safe_next_url(d.get("next"), "/dashboard")
+    return jsonify({"ok": True, "message": "Signed in with Google!", "redirect": red})
+
 if __name__ == "__main__":
     app.run(host=Config.HOST, port=Config.PORT, debug=Config.DEBUG)
 
@@ -2963,7 +3088,7 @@ from flask import url_for
 
 @app.context_processor
 def inject_branding():
-    fallback = url_for('static', filename='images/logo.png') + '?v=pngfix'
+    fallback = url_for('static', filename='images/logo.svg') + '?v=20261230'
     logo_file = None
     try:
         conn = get_db_connection()
