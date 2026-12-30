@@ -769,7 +769,7 @@ async function pollZxNotifications() {
     fresh.forEach(item => {
       showToast("🔔 " + item.title + ": " + item.message);
       if ("Notification" in window && Notification.permission === "granted") {
-        sendPhoneNotification(item.title, item.message, "/account");
+        sendPhoneNotification(item.title, item.message, "/profile");
       }
     });
     if (Number(newest.id) > previous) localStorage.setItem(key, String(newest.id));
@@ -778,4 +778,34 @@ async function pollZxNotifications() {
 if (document.querySelector(".alert-bell-btn") && document.querySelector('a[href="/profile"]')) {
   setTimeout(pollZxNotifications, 1800);
   setInterval(pollZxNotifications, 30000);
+}
+
+
+// ===== Web push (FCM): register this device so alerts arrive when the site is closed =====
+const ZX_VAPID_KEY = "BCh4_YT3YoOBf6_DYM2s4FAzWwjFsd_G01rDCQwqVKPUO_r74I8DOXAjvaGr1y6f1bWRcSIzWUSXLPtWGXwA9nY";
+
+async function zxRegisterPush() {
+  if (!("Notification" in window) || !("serviceWorker" in navigator)) return;
+  if (Notification.permission !== "granted") return;
+  try {
+    const { app } = await import("/static/js/firebase-config.js");
+    const { getMessaging, getToken, isSupported } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js");
+    if (!(await isSupported())) return;
+    await navigator.serviceWorker.register("/sw.js?v=20261230", { scope: "/" });
+    const registration = await navigator.serviceWorker.ready;
+    const token = await getToken(getMessaging(app), {
+      vapidKey: ZX_VAPID_KEY,
+      serviceWorkerRegistration: registration
+    });
+    if (token) await apiPost("/api/push/register", { token });
+  } catch (err) {
+    console.warn("Push registration failed:", err);
+  }
+}
+
+zxRegisterPush();
+if (navigator.permissions) {
+  navigator.permissions.query({ name: "notifications" })
+    .then(status => { status.onchange = zxRegisterPush; })
+    .catch(() => {});
 }
